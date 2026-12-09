@@ -30,7 +30,7 @@ type PricingRow = {
   active: boolean;
 };
 
-const AdminOnlineCheck = () => {
+const AdminOnlineCheck = ({ embedded }: { embedded?: boolean } = {}) => {
   const qc = useQueryClient();
 
   const { data: pricing = [], isLoading } = useQuery({
@@ -82,10 +82,10 @@ const AdminOnlineCheck = () => {
 
   return (
     <div className="max-w-5xl space-y-8">
-      <div>
+      {!embedded && (<div>
         <h1 className="text-2xl font-heading font-semibold text-foreground">Online-Beratung</h1>
         <p className="text-muted-foreground mt-1">Verwalten Sie den KI-Chat, Wizard-Preise und Einstellungen.</p>
-      </div>
+      </div>)}
 
       <div className="grid gap-6">
         <Card>

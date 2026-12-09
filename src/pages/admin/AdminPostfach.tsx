@@ -13,7 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Inbox, Mail, Phone, Reply, Trash2, Building2 } from "lucide-react";
+import { Inbox, Mail, Phone, Reply, Trash2, Building2, CheckCheck, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { INQUIRY_STATUS, inquiryKind, replyMailto } from "@/lib/inquiryKinds";
 
 type Inquiry = {
@@ -33,6 +34,9 @@ const AdminPostfach = () => {
   const kind = params.get("art") ?? "all";
   const selectedId = params.get("id");
   const [search, setSearch] = useState("");
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [bulkTrash, setBulkTrash] = useState(false);
+  const toggleChecked = (id: string) => setChecked((c) => { const n = new Set(c); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const setParam = (k: string, v: string | null) => setParams((p) => { const n = new URLSearchParams(p); v ? n.set(k, v) : n.delete(k); return n; }, { replace: true });
 
   const { data: items = [], isLoading } = useQuery({
@@ -71,6 +75,7 @@ const AdminPostfach = () => {
     (tab === "all" || i.status === tab) &&
     (kind === "all" || inquiryKind(i.source) === kind) &&
     (!search || `${i.name} ${i.email} ${i.subject ?? ""} ${i.message}`.toLowerCase().includes(search.toLowerCase())));
+  const allShownChecked = shown.length > 0 && shown.every((i) => checked.has(i.id));
   const selected = items.find((i) => i.id === selectedId) ?? null;
 
   const update = useMutation({
@@ -79,6 +84,20 @@ const AdminPostfach = () => {
       if (error) throw error;
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["postfach"] });
+      qc.invalidateQueries({ queryKey: ["admin_badge_new_inquiries"] });
+      qc.invalidateQueries({ queryKey: ["admin_start"] });
+    },
+    onError: (e: any) => toast.error("Speichern fehlgeschlagen: " + e.message),
+  });
+  const bulk = useMutation({
+    mutationFn: async (patch: Partial<Inquiry>) => {
+      const { error } = await supabase.from("inquiries").update(patch).in("id", Array.from(checked));
+      if (error) throw error;
+    },
+    onSuccess: (_d, patch) => {
+      toast.success(`${checked.size} Anfrage${checked.size === 1 ? "" : "n"} aktualisiert`);
+      if (patch.status) setChecked(new Set());
       qc.invalidateQueries({ queryKey: ["postfach"] });
       qc.invalidateQueries({ queryKey: ["admin_badge_new_inquiries"] });
       qc.invalidateQueries({ queryKey: ["admin_start"] });
@@ -108,8 +127,36 @@ const AdminPostfach = () => {
         </Select>
       </div>
 
+      {checked.size > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5">
+          <span className="mr-2 text-sm font-semibold">{checked.size} ausgewählt</span>
+          <Button variant="outline" className="h-10" disabled={bulk.isPending} onClick={() => bulk.mutate({ status: "done" })}>
+            <CheckCheck className="mr-1 h-4 w-4" />Als erledigt markieren
+          </Button>
+          <Select value="" onValueChange={(v) => bulk.mutate({ assigned_to: v === NONE ? null : v })}>
+            <SelectTrigger className="h-10 w-[200px]" aria-label="Zuständig setzen"><SelectValue placeholder="Zuständig setzen" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE}>Niemand</SelectItem>
+              {assignees.map((u) => <SelectItem key={u.id} value={u.id}>{u.display_name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" className="h-10" onClick={() => setBulkTrash(true)}><Trash2 className="mr-1 h-4 w-4" />In den Papierkorb</Button>
+          <Button variant="ghost" className="ml-auto h-10" onClick={() => setChecked(new Set())}><X className="mr-1 h-4 w-4" />Auswahl aufheben</Button>
+        </div>
+      )}
+      <MoveToTrashDialog open={bulkTrash} onOpenChange={setBulkTrash} table="inquiries" recordIds={Array.from(checked)}
+        label={`${checked.size} Anfrage${checked.size === 1 ? "" : "n"}`}
+        onDone={() => { if (selectedId && checked.has(selectedId)) setParam("id", null); setChecked(new Set()); }} />
+
       <ListDetailLayout
         search={search} onSearch={setSearch} searchPlaceholder="Name, E-Mail oder Text suchen …"
+        filters={shown.length > 0 ? (
+          <label className="flex items-center gap-2 px-1 text-sm text-muted-foreground">
+            <Checkbox checked={allShownChecked} aria-label="Alle auswählen"
+              onCheckedChange={(v) => setChecked((c) => { const n = new Set(c); shown.forEach((i) => v ? n.add(i.id) : n.delete(i.id)); return n; })} />
+            Alle auswählen
+          </label>
+        ) : undefined}
         list={isLoading ? <p className="p-4 text-sm text-muted-foreground">Lädt …</p> : shown.length === 0 ? (
           <div className="p-4"><EmptyState icon={Inbox} title="Keine Anfragen" description="In dieser Ansicht ist gerade nichts." /></div>
         ) : (
@@ -117,7 +164,8 @@ const AdminPostfach = () => {
             {shown.map((i) => {
               const unread = i.status === "new";
               return (
-                <li key={i.id}>
+                <li key={i.id} className="flex items-start">
+                  <span className="pl-4 pt-3.5"><Checkbox checked={checked.has(i.id)} onCheckedChange={() => toggleChecked(i.id)} aria-label={`${i.name} auswählen`} /></span>
                   <button onClick={() => setParam("id", i.id)}
                     className={`flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-[hsl(var(--admin-hover))] ${selectedId === i.id ? "bg-[hsl(var(--admin-hover))]" : ""}`}>
                     <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${unread ? "bg-[#B3B69C]" : "bg-transparent"}`} />

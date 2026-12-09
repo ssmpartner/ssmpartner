@@ -22,7 +22,7 @@ interface ChatSession {
   messages?: ChatMessage[];
 }
 
-const AdminChatLogs = () => {
+const AdminChatLogs = ({ embedded }: { embedded?: boolean } = {}) => {
   const queryClient = useQueryClient();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -37,6 +37,21 @@ const AdminChatLogs = () => {
         .limit(100);
       if (error) throw error;
       return data as ChatSession[];
+    },
+  });
+
+  const { data: firstQuestions = {} } = useQuery({
+    queryKey: ["admin-chat-first-questions", (sessions ?? []).map((s) => s.id).join(",")],
+    enabled: !!sessions?.length,
+    queryFn: async () => {
+      const ids = (sessions ?? []).map((s) => s.id);
+      const out: Record<string, string> = {};
+      for (let i = 0; i < ids.length; i += 100) {
+        const { data } = await supabase.from("chat_messages").select("session_id, content, created_at")
+          .eq("role", "user").in("session_id", ids.slice(i, i + 100)).order("created_at");
+        (data ?? []).forEach((m: any) => { if (!out[m.session_id]) out[m.session_id] = m.content; });
+      }
+      return out;
     },
   });
 
@@ -93,7 +108,7 @@ const AdminChatLogs = () => {
     <div>
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="font-heading text-2xl font-semibold text-foreground">Chat-Verläufe</h1>
+          {!embedded && <h1 className="font-heading text-2xl font-semibold text-foreground">Chat-Verläufe</h1>}
           <p className="font-body text-sm text-muted-foreground mt-1">
             Alle Gespräche aus dem KI-Chat – zur Analyse und Verbesserung der Wissensbasis.
           </p>
@@ -130,6 +145,9 @@ const AdminChatLogs = () => {
                     }`}>
                       {sourceLabel(session.source)}
                     </span>
+                    {firstQuestions[session.id] && (
+                      <p className="font-body text-sm text-foreground mt-1 line-clamp-2">{firstQuestions[session.id]}</p>
+                    )}
                     {session.page_url && (
                       <p className="font-body text-xs text-muted-foreground flex items-center gap-1 mt-1 truncate">
                         <Globe size={10} className="shrink-0" />

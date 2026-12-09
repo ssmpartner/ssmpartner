@@ -18,14 +18,15 @@ export async function undoTrash(table: string, recordId: string) {
 }
 
 /** "In den Papierkorb": deletes (trigger keeps the data) and offers Rückgängig for 8 s. */
-const MoveToTrashDialog = ({ open, onOpenChange, table, recordId, label, onDone }: {
-  open: boolean; onOpenChange: (o: boolean) => void; table: string; recordId: string; label?: string; onDone?: () => void;
+const MoveToTrashDialog = ({ open, onOpenChange, table, recordId, recordIds, label, onDone }: {
+  open: boolean; onOpenChange: (o: boolean) => void; table: string; recordId?: string; recordIds?: string[]; label?: string; onDone?: () => void;
 }) => {
+  const ids = recordIds ?? (recordId ? [recordId] : []);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const run = async () => {
     setBusy(true);
-    const { error } = await supabase.from(table as any).delete().eq("id", recordId);
+    const { error } = await supabase.from(table as any).delete().in("id", ids);
     setBusy(false);
     if (error) return toast.error("Verschieben fehlgeschlagen: " + error.message);
     onOpenChange(false);
@@ -34,7 +35,7 @@ const MoveToTrashDialog = ({ open, onOpenChange, table, recordId, label, onDone 
     toast.success(`${label ?? "Eintrag"} ist im Papierkorb`, {
       duration: 8000,
       action: { label: "Rückgängig", onClick: async () => {
-        try { await undoTrash(table, recordId); toast.success("Wiederhergestellt"); qc.invalidateQueries(); }
+        try { for (const id of ids) await undoTrash(table, id); toast.success("Wiederhergestellt"); qc.invalidateQueries(); }
         catch (e: any) { toast.error(e.message); }
       } },
     });

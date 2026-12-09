@@ -708,6 +708,8 @@ export type Database = {
           description_it: string | null
           id: string
           location: string | null
+          publish_from: string | null
+          publish_until: string | null
           sort_order: number
           title: string
           updated_at: string
@@ -723,6 +725,8 @@ export type Database = {
           description_it?: string | null
           id?: string
           location?: string | null
+          publish_from?: string | null
+          publish_until?: string | null
           sort_order?: number
           title: string
           updated_at?: string
@@ -738,6 +742,8 @@ export type Database = {
           description_it?: string | null
           id?: string
           location?: string | null
+          publish_from?: string | null
+          publish_until?: string | null
           sort_order?: number
           title?: string
           updated_at?: string

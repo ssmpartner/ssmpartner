@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { jobIsLive } from "@/lib/jobStatus";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useQuery } from "@tanstack/react-query";
@@ -71,12 +72,12 @@ const Index = () => {
   const { data: jobCount } = useQuery({
     queryKey: ["home-job-count"],
     queryFn: async () => {
-      const { count, error } = await supabase
+      const { data, error } = await supabase
         .from("job_positions")
-        .select("*", { count: "exact", head: true })
+        .select("active, publish_from, publish_until")
         .eq("active", true);
       if (error) throw error;
-      return count || 0;
+      return (data ?? []).filter((j) => jobIsLive(j)).length;
     },
   });
 

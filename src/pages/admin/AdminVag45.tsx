@@ -55,7 +55,7 @@ const emptyPartner: Omit<Partner, "id"> = {
   active: true,
 };
 
-const AdminVag45 = () => {
+const AdminVag45 = ({ section }: { section?: "downloads" | "partners" } = {}) => {
   const qc = useQueryClient();
 
   /* ── Downloads state ── */
@@ -170,16 +170,16 @@ const AdminVag45 = () => {
 
   return (
     <div className="space-y-8">
-      <h1 className="font-heading text-2xl font-semibold">VAG 45 verwalten</h1>
+      {!section && <h1 className="font-heading text-2xl font-semibold">VAG 45 verwalten</h1>}
 
-      <Tabs defaultValue="downloads">
-        <TabsList>
+      <Tabs defaultValue={section ?? "downloads"}>
+        <TabsList className={section ? "hidden" : undefined}>
           <TabsTrigger value="downloads" className="gap-2"><Download size={16} /> Downloads</TabsTrigger>
           <TabsTrigger value="partners" className="gap-2"><Shield size={16} /> Versicherungspartner</TabsTrigger>
         </TabsList>
 
         {/* ═══════ DOWNLOADS TAB ═══════ */}
-        <TabsContent value="downloads" className="space-y-4 mt-6">
+        <TabsContent value="downloads" className={`space-y-4 ${section ? "mt-0" : "mt-6"}`}>
           <div className="flex justify-between items-center">
             <h2 className="font-heading text-lg font-semibold">Download-Dokumente</h2>
             <Button size="sm" onClick={() => { setDlForm(emptyDl); setDlOpen(true); }}>
@@ -308,7 +308,7 @@ const AdminVag45 = () => {
         </TabsContent>
 
         {/* ═══════ PARTNERS TAB ═══════ */}
-        <TabsContent value="partners" className="space-y-4 mt-6">
+        <TabsContent value="partners" className={`space-y-4 ${section ? "mt-0" : "mt-6"}`}>
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-4">
               <h2 className="font-heading text-lg font-semibold">Versicherungspartner</h2>

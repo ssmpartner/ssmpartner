@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { jobIsLive, isHtml } from "@/lib/jobStatus";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -115,7 +116,7 @@ const Career = () => {
         .eq("active", true)
         .order("sort_order");
       if (error) throw error;
-      return data;
+      return (data ?? []).filter((j) => jobIsLive(j));
     },
   });
 
@@ -364,7 +365,9 @@ const Career = () => {
                     </button>
                     {open && (
                       <div className="px-6 pb-6">
-                        {desc && <div className="font-body text-sm text-muted-foreground whitespace-pre-line mb-5">{desc}</div>}
+                        {desc && (isHtml(desc)
+                          ? <div className="font-body text-sm text-muted-foreground mb-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_strong]:font-semibold [&_a]:underline [&_h2]:font-semibold [&_h3]:font-semibold" dangerouslySetInnerHTML={{ __html: desc }} />
+                          : <div className="font-body text-sm text-muted-foreground whitespace-pre-line mb-5">{desc}</div>)}
                         <button onClick={() => setShowApply(true)} className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-body text-sm font-medium px-5 py-2.5 rounded-full hover:opacity-90">
                           {jobsTx.apply} <ArrowRight size={16} />
                         </button>
