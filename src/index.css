@@ -162,3 +162,33 @@
     border-radius: 9999px;
   }
 }
+
+/* SSM CI 2026 – admin CMS only (.admin-theme on the layout and <body> while /admin is open) */
+@layer base {
+  .admin-theme {
+    --background: 60 20% 96%;
+    --foreground: 168 17% 24%;
+    --card: 0 0% 100%;
+    --card-foreground: 168 17% 24%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 168 17% 24%;
+    --primary: 168 17% 24%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 67 20% 92%;
+    --secondary-foreground: 168 17% 24%;
+    --muted: 67 20% 92%;
+    --muted-foreground: 160 8% 45%;
+    --accent: 67 20% 92%;
+    --accent-foreground: 168 17% 24%;
+    --destructive: 6 60% 44%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 66 16% 87%;
+    --input: 65 14% 84%;
+    --ring: 67 15% 66%;
+    --radius: 0.75rem;
+    --admin-hover: 67 20% 92%;
+    --admin-olive: 67 15% 66%;
+    font-family: 'Neue Alte Grotesk', Arial, 'Liberation Sans', sans-serif;
+  }
+  .admin-theme .shadow-lg, .admin-theme .shadow-xl, .admin-theme .shadow-md { box-shadow: 0 1px 3px rgb(50 70 66 / 0.08); }
+}

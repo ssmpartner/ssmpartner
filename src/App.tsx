@@ -56,6 +56,8 @@ import AdminEntraSso from "./pages/admin/AdminEntraSso";
 import { Navigate } from "react-router-dom";
 import AdminNews from "./pages/admin/AdminNews";
 import AdminEvents from "./pages/admin/AdminEvents";
+import { AdminSeitenHub, AdminKarriereHub, AdminKiChatHub, AdminDokumenteHub, AdminPersonenHub, AdminAuswertungHub } from "./pages/admin/hubs/AdminHubs";
+import { LEGACY_REDIRECTS } from "./lib/adminRoutes";
 import PortalNews from "./pages/portal/PortalNews";
 import PortalNewsDetail from "./pages/portal/PortalNewsDetail";
 import PortalEvents from "./pages/portal/PortalEvents";
@@ -124,41 +126,29 @@ const App = () => (
             <Route element={<ProtectedRoute />}>
               <Route element={<AdminLayout />}>
                 <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/slider" element={<AdminSlider />} />
-                <Route path="/admin/heroes" element={<AdminHeroes />} />
-                <Route path="/admin/nav" element={<AdminNav />} />
-                <Route path="/admin/content" element={<AdminContent />} />
-                <Route path="/admin/team" element={<AdminTeam />} />
-                <Route path="/admin/visitenkarten" element={<AdminBusinessCards />} />
-                <Route path="/admin/agencies" element={<AdminAgencies />} />
-                <Route path="/admin/jobs" element={<AdminJobs />} />
-                <Route path="/admin/starterbrief" element={<AdminStarterbrief />} />
-                <Route path="/admin/organigramm" element={<AdminOrgChart />} />
-                <Route path="/admin/career-videos" element={<AdminCareerVideos />} />
-                <Route path="/admin/career-faqs" element={<AdminCareerFaqs />} />
-                <Route path="/admin/media" element={<AdminMediaLibrary />} />
-                <Route path="/admin/inquiries" element={<AdminInquiries />} />
-                <Route path="/admin/settings" element={<AdminSettings />} />
-                <Route path="/admin/settings/account" element={<AdminAccountSettings />} />
-                <Route path="/admin/settings/trash" element={<AdminTrash />} />
-                <Route path="/admin/api-docs" element={<AdminApiDocs />} />
-                <Route path="/admin/docs" element={<AdminDocs />} />
-                <Route path="/admin/chat-knowledge" element={<AdminChatKnowledge />} />
-                <Route path="/admin/chat-logs" element={<AdminChatLogs />} />
-                <Route path="/admin/vag45" element={<AdminVag45 />} />
-                <Route path="/admin/onlinecheck" element={<AdminOnlineCheck />} />
-                <Route path="/admin/users" element={<AdminUsers />} />
-                <Route path="/admin/social-links" element={<AdminSocialLinks />} />
-                <Route path="/admin/chat-widget" element={<AdminChatWidget />} />
-                <Route path="/admin/consultation-widget" element={<AdminConsultationWidget />} />
-                <Route path="/admin/settings/smtp" element={<AdminSmtp />} />
-                <Route path="/admin/analytics" element={<AdminAnalytics />} />
-                <Route path="/admin/seo" element={<AdminSEO />} />
-                <Route path="/admin/gsc-monitor" element={<AdminGscMonitor />} />
-                <Route path="/admin/entra-sso" element={<AdminEntraSso />} />
-                <Route path="/admin/sso" element={<Navigate to="/admin/users" replace />} />
+                <Route path="/admin/postfach" element={<AdminInquiries />} />
+                <Route path="/admin/seiten" element={<AdminSeitenHub />} />
+                <Route path="/admin/agenturen" element={<AdminAgencies />} />
+                <Route path="/admin/karriere" element={<AdminKarriereHub />} />
+                <Route path="/admin/ki-chat" element={<AdminKiChatHub />} />
                 <Route path="/admin/news" element={<AdminNews />} />
                 <Route path="/admin/events" element={<AdminEvents />} />
+                <Route path="/admin/dokumente" element={<AdminDokumenteHub />} />
+                <Route path="/admin/personen" element={<AdminPersonenHub />} />
+                <Route path="/admin/mediathek" element={<AdminMediaLibrary />} />
+                <Route path="/admin/auswertung" element={<AdminAuswertungHub />} />
+                <Route path="/admin/einstellungen" element={<AdminSettings />} />
+                <Route path="/admin/settings/account" element={<AdminAccountSettings />} />
+                <Route path="/admin/settings/trash" element={<AdminTrash />} />
+                <Route path="/admin/settings/smtp" element={<AdminSmtp />} />
+                <Route path="/admin/api-docs" element={<AdminApiDocs />} />
+                <Route path="/admin/docs" element={<AdminDocs />} />
+                <Route path="/admin/entra-sso" element={<AdminEntraSso />} />
+                <Route path="/admin/chat-widget" element={<AdminChatWidget />} />
+                <Route path="/admin/consultation-widget" element={<AdminConsultationWidget />} />
+                {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => (
+                  <Route key={from} path={from} element={<Navigate to={to} replace />} />
+                ))}
               </Route>
             </Route>
 

@@ -3,3 +3,6 @@
 - Org charts (admin editor + portal view) use @xyflow/react; SMTP settings are stored server-side and managed via the smtp-settings edge function, never read in the browser — keeps credentials off the client.
 - Public website widgets share a visibility coordinator and independent CMS switches; load the vendor script once and suspend its iframe when disabled because the vendor has no teardown API.
 - Business card generator: preview SVG and CMYK PDF (pdf-lib) both read src/lib/businessCard/layout.ts — one source for geometry so screen and print match.
+- Admin nav + legacy admin URL redirects live in src/lib/adminRoutes.ts (one source for sidebar, topbar title, palette, App routes); add new admin areas there.
+- Admin CI theme is scoped via `.admin-theme` (layout + body class while /admin is mounted) so website/portal tokens stay untouched.
+- Admin hub pages (/admin/seiten, /karriere, …) keep the active tab in `?tab=`; shared admin building blocks live in src/components/admin/ui/.

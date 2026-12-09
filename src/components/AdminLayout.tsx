@@ -1,296 +1,146 @@
+import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import {
-  LayoutDashboard, Image, Users, UserCog, Briefcase, FileText, LogOut, KeyRound,
-  Menu as MenuIcon, ImageIcon, Building2, Inbox, Settings, Code2,
-  Book, Video, FolderOpen, HelpCircle, Bot, MessagesSquare,
-  MessageSquare, PanelLeftClose, PanelLeft, ExternalLink, ArrowLeftRight,
-  User, ChevronDown, Newspaper, Calendar,
-  Share2, Activity, AlertCircle,
-  KeySquare, IdCard,
+  Home, Inbox, FileText, Building2, Briefcase, Bot, Newspaper, Calendar, BookOpen, Users,
+  FolderOpen, BarChart3, Settings, PanelLeftClose, PanelLeft, Search, ExternalLink, ArrowLeftRight,
+  Bell, ChevronDown, ChevronRight, User, LogOut,
 } from "lucide-react";
-import { BarChart3, Search, BookOpen , Network } from "lucide-react";
-import { useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ADMIN_NAV, ADMIN_SETTINGS_ITEM, AdminNavItem, adminPageTitle, isNavActive } from "@/lib/adminRoutes";
+import { useAdminBadges } from "@/hooks/useAdminBadges";
+import CommandPalette from "@/components/admin/CommandPalette";
+import logoWhite from "@/assets/SSM_logo-white.png";
 
-const adminLinks = [
-  { to: "/admin", label: "Übersicht", icon: LayoutDashboard, end: true },
-  { to: "/admin/slider", label: "Slider-Bilder", icon: Image },
-  { to: "/admin/heroes", label: "Hero-Bilder", icon: ImageIcon },
-  { to: "/admin/nav", label: "Menüpunkte", icon: MenuIcon },
-  { to: "/admin/content", label: "Seitentexte", icon: FileText },
-  { to: "/admin/team", label: "Team", icon: Users },
-  { to: "/admin/visitenkarten", label: "Visitenkarten", icon: IdCard },
-  { to: "/admin/agencies", label: "Agenturen", icon: Building2 },
-  { to: "/admin/jobs", label: "Stellen", icon: Briefcase },
-  { to: "/admin/career-videos", label: "Karriere-Videos", icon: Video },
-  { to: "/admin/career-faqs", label: "Karriere-FAQ", icon: HelpCircle },
-  { to: "/admin/media", label: "Mediathek", icon: FolderOpen },
-  { to: "/admin/chat-logs", label: "Chat-Verläufe", icon: MessagesSquare },
-  { to: "/admin/news", label: "News & Kommunikation", icon: Newspaper },
-  { to: "/admin/events", label: "Events", icon: Calendar },
-  { to: "/admin/starterbrief", label: "Starterbrief", icon: BookOpen },
-  { to: "/admin/organigramm", label: "Organigramm", icon: Network },
-  { to: "/admin/vag45", label: "VAG 45", icon: FileText },
-  { to: "/admin/inquiries", label: "Anfragen", icon: Inbox },
-  { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
-];
+const ICONS: Record<string, React.ElementType> = {
+  home: Home, inbox: Inbox, file: FileText, building: Building2, briefcase: Briefcase, bot: Bot,
+  news: Newspaper, calendar: Calendar, book: BookOpen, users: Users, folder: FolderOpen,
+  chart: BarChart3, settings: Settings,
+};
 
-const settingsSubPaths = ["/admin/settings", "/admin/users", "/admin/entra-sso", "/admin/gsc-monitor", "/admin/chat-knowledge", "/admin/social-links"];
+const ROLE_LABELS: Record<string, string> = { superadmin: "Superadmin", admin: "Admin", editor: "Redaktion", teamleiter: "Teamleiter", finanzcoach: "Finanzcoach" };
 
-const bottomLinks = [
-  { to: "/admin/settings", label: "Einstellungen", icon: Settings },
-  { to: "/admin/api-docs", label: "API-Docs", icon: Code2 },
-  { to: "/admin/docs", label: "Dokumentation", icon: Book },
-];
-
-function SidebarNavItem({
-  to, icon: Icon, label, isActive, collapsed,
-}: {
-  to: string; icon: React.ElementType; label: string; isActive: boolean; collapsed: boolean;
-}) {
+function NavItem({ item, pathname, collapsed, badge }: { item: AdminNavItem; pathname: string; collapsed: boolean; badge?: number }) {
+  const Icon = ICONS[item.icon] ?? FileText;
+  const active = isNavActive(item, pathname);
   const link = (
-    <Link
-      to={to}
-      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 ${
-        collapsed ? "justify-center" : ""
-      } ${
-        isActive
-          ? "bg-sidebar-accent text-sidebar-primary shadow-sm"
-          : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
-      }`}
-    >
-      <Icon className="shrink-0 h-[18px] w-[18px]" />
-      {!collapsed && <span className="text-sm">{label}</span>}
+    <Link to={item.to} aria-current={active ? "page" : undefined}
+      className={`relative flex min-h-[40px] items-center gap-3 rounded-lg px-3 text-sm transition-colors ${collapsed ? "justify-center" : ""} ${
+        active ? "bg-white/[0.08] text-white font-semibold" : "text-white/75 hover:bg-white/[0.05] hover:text-white"}`}>
+      {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#B3B69C]" />}
+      <Icon className="h-[18px] w-[18px] shrink-0" />
+      {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+      {!!badge && (
+        <span className={`rounded-full bg-[#B3B69C] text-[11px] font-semibold text-[#324642] ${collapsed ? "absolute right-1 top-1 h-4 min-w-4 px-1 leading-4 text-center" : "px-2 py-0.5"}`}>{badge}</span>
+      )}
     </Link>
   );
-
-  if (collapsed) {
-    return (
-      <Tooltip delayDuration={0}>
-        <TooltipTrigger asChild>{link}</TooltipTrigger>
-        <TooltipContent side="right" className="font-medium">{label}</TooltipContent>
-      </Tooltip>
-    );
-  }
-  return link;
+  if (!collapsed) return link;
+  return (
+    <Tooltip delayDuration={0}>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      <TooltipContent side="right">{item.label}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 const AdminLayout = () => {
-  const { signOut, user, profile } = useAuth();
-  const location = useLocation();
+  const { signOut, user, profile, role } = useAuth();
+  const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const badges = useAdminBadges();
 
-  const { data: openIssues = 0 } = useQuery({
-    queryKey: ["gsc_open_issues_count"],
-    queryFn: async () => {
-      const { count } = await supabase
-        .from("gsc_monitor_issues")
-        .select("id", { count: "exact", head: true })
-        .is("resolved_at", null)
-        .eq("acknowledged", false);
-      return count ?? 0;
-    },
-    refetchInterval: 5 * 60 * 1000,
-  });
+  // Admin-only theme, also reaches dialogs/popovers rendered into <body>.
+  useEffect(() => {
+    document.body.classList.add("admin-theme");
+    return () => document.body.classList.remove("admin-theme");
+  }, []);
 
   const displayName = profile?.display_name || user?.email?.split("@")[0] || "Admin";
-  const initials = displayName
-    .split(/[\s.@]+/)
-    .filter(Boolean)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const initials = displayName.split(/[\s.@]+/).filter(Boolean).map((w) => w[0]).join("").toUpperCase().slice(0, 2);
+  const title = adminPageTitle(pathname);
+  const badgeFor = (i: AdminNavItem) => (i.badge === "inquiries" ? badges.inquiries : i.badge === "gsc" ? badges.gsc : 0);
+  const topBtn = "inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground hover:bg-[hsl(var(--admin-hover))] transition-colors";
 
   return (
     <TooltipProvider>
-      <div className="min-h-screen bg-background">
-        {/* Sidebar */}
-        <aside
-          className={`fixed inset-y-0 left-0 z-30 flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-300 ${
-            collapsed ? "w-[68px]" : "w-64"
-          }`}
-        >
-          {/* Header */}
-          <div className={`flex h-16 items-center ${collapsed ? "justify-center px-2" : "gap-3 px-6"} border-b border-sidebar-border`}>
-            <Link to="/" className="flex h-9 w-9 items-center justify-center rounded-xl bg-sidebar-primary shrink-0">
-              <LayoutDashboard className="h-4 w-4 text-sidebar-primary-foreground" />
-            </Link>
-            {!collapsed && (
-              <span className="text-lg font-semibold text-white tracking-tight font-heading">
-                SSM CMS
-              </span>
-            )}
-          </div>
-
-          {/* Nav */}
-          <nav className="flex-1 space-y-0.5 p-3 overflow-y-auto scrollbar-thin">
-            {adminLinks.map((link) => {
-              const active = link.end
-                ? location.pathname === link.to
-                : location.pathname.startsWith(link.to);
-              return (
-                <SidebarNavItem
-                  key={link.to}
-                  to={link.to}
-                  icon={link.icon}
-                  label={link.label}
-                  isActive={active}
-                  collapsed={collapsed}
-                />
-              );
-            })}
-          </nav>
-
-          {/* Bottom */}
-          <div className="border-t border-sidebar-border p-3 space-y-0.5">
-            {bottomLinks.map((link) => (
-              <SidebarNavItem
-                key={link.to}
-                to={link.to}
-                icon={link.icon}
-                label={link.label}
-                isActive={link.to === "/admin/settings" ? settingsSubPaths.some((p) => location.pathname.startsWith(p)) : location.pathname.startsWith(link.to)}
-                collapsed={collapsed}
-              />
+      <div className="admin-theme min-h-screen bg-background text-foreground">
+        <aside className={`fixed inset-y-0 left-0 z-30 flex flex-col bg-[#324642] transition-all duration-300 ${collapsed ? "w-[68px]" : "w-[264px]"}`}>
+          <Link to="/admin" className={`flex h-16 shrink-0 items-center gap-3 border-b border-white/10 ${collapsed ? "justify-center px-2" : "px-5"}`}>
+            <img src={logoWhite} alt="SSM" className={`${collapsed ? "h-6" : "h-7"} w-auto object-contain`} />
+            {!collapsed && <span className="text-sm font-semibold tracking-wide text-[#B3B69C]">CMS</span>}
+          </Link>
+          <nav className="flex-1 space-y-5 overflow-y-auto p-3">
+            {ADMIN_NAV.map((g, gi) => (
+              <div key={gi} className="space-y-0.5">
+                {g.title && !collapsed && <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#B3B69C]">{g.title}</p>}
+                {g.title && collapsed && <div className="mx-3 mb-1 border-t border-white/10" />}
+                {g.items.map((i) => <NavItem key={i.to} item={i} pathname={pathname} collapsed={collapsed} badge={badgeFor(i)} />)}
+              </div>
             ))}
-
-            {/* Logout */}
-            {collapsed ? (
-              <Tooltip delayDuration={0}>
-                <TooltipTrigger asChild>
-                  <button
-                    onClick={signOut}
-                    className="flex w-full items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-destructive/20 hover:text-destructive transition-all duration-200"
-                  >
-                    <LogOut className="h-[18px] w-[18px]" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="right" className="font-medium">Abmelden</TooltipContent>
-              </Tooltip>
-            ) : (
-              <button
-                onClick={signOut}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-destructive/20 hover:text-destructive transition-all duration-200"
-              >
-                <LogOut className="h-[18px] w-[18px]" />
-                Abmelden
-              </button>
-            )}
-
-            {/* Collapse toggle */}
-            <button
-              onClick={() => setCollapsed((c) => !c)}
-              className="flex w-full items-center justify-center rounded-lg px-3 py-2 mt-1 text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/40 transition-all duration-200"
-            >
+          </nav>
+          <div className="space-y-0.5 border-t border-white/10 p-3">
+            <NavItem item={ADMIN_SETTINGS_ITEM} pathname={pathname.startsWith("/admin/settings") ? "/admin/einstellungen" : pathname} collapsed={collapsed} />
+            <button onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? "Menü ausklappen" : "Menü einklappen"}
+              className="flex min-h-[40px] w-full items-center justify-center rounded-lg text-white/60 hover:bg-white/[0.05] hover:text-white">
               {collapsed ? <PanelLeft className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
             </button>
           </div>
         </aside>
 
-        {/* Main content */}
-        <div className={`transition-all duration-300 ${collapsed ? "pl-[68px]" : "pl-64"}`}>
-          {/* Top header bar */}
-          <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b bg-card/90 backdrop-blur-md px-8 gap-4">
-            <Link
-              to="/portal"
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted hover:border-primary/50 transition-colors font-body"
-              title="Zum Portal wechseln"
-            >
-              <ArrowLeftRight className="h-3.5 w-3.5" />
-              Portal
-            </Link>
-
+        <div className={`transition-all duration-300 ${collapsed ? "pl-[68px]" : "pl-[264px]"}`}>
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-border bg-card px-6">
+            <nav aria-label="Pfad" className="flex min-w-0 items-center gap-1.5 text-sm">
+              <Link to="/admin" className="text-muted-foreground hover:text-foreground">CMS</Link>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <span className="truncate font-semibold text-foreground">{title}</span>
+            </nav>
             <div className="flex items-center gap-2">
-            {/* User dropdown */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
-                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary overflow-hidden ring-1 ring-border">
-                    {profile?.avatar_url ? (
-                      <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      initials
-                    )}
-                  </div>
-                  <div className="text-sm hidden sm:block text-left">
-                    <p className="font-medium leading-none font-body">{displayName}</p>
-                    <p className="text-xs text-muted-foreground font-body mt-0.5 truncate max-w-[140px]">{user?.email}</p>
-                  </div>
-                  <ChevronDown className="h-4 w-4 text-muted-foreground hidden sm:block" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <div className="flex items-center gap-3 px-2 py-2 mb-1">
-                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold text-primary overflow-hidden ring-1 ring-border shrink-0">
-                    {profile?.avatar_url ? (
-                      <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      initials
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-medium text-sm truncate">{displayName}</p>
-                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                  </div>
-                </div>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild className="cursor-pointer">
-                  <Link to="/admin/settings" className="flex items-center gap-2">
-                    <Settings className="h-4 w-4" />
-                    Einstellungen
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild className="cursor-pointer">
-                  <Link to="/admin/users" className="flex items-center gap-2">
-                    <User className="h-4 w-4" />
-                    Profil bearbeiten
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem 
-                  onClick={signOut}
-                  className="cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
-                >
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Abmelden
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </header>
-
+              <button onClick={() => setPaletteOpen(true)} className={`${topBtn} min-w-[280px] justify-between text-muted-foreground hidden lg:inline-flex`}>
+                <span className="flex items-center gap-2"><Search className="h-4 w-4" />Suchen: Personen, Seiten, News …</span>
+                <kbd className="rounded border border-border bg-background px-1.5 text-[11px]">Ctrl K</kbd>
+              </button>
+              <button onClick={() => setPaletteOpen(true)} className={`${topBtn} lg:hidden`} aria-label="Suchen"><Search className="h-4 w-4" /></button>
+              <a href="/" target="_blank" rel="noopener noreferrer" className={topBtn}><ExternalLink className="h-4 w-4" /><span className="hidden md:inline">Website</span></a>
+              <Link to="/portal" className={topBtn}><ArrowLeftRight className="h-4 w-4" /><span className="hidden md:inline">Portal</span></Link>
+              <Link to="/admin/postfach" className={`${topBtn} relative w-10 justify-center px-0`} aria-label="Neue Anfragen">
+                <Bell className="h-4 w-4" />
+                {!!badges.inquiries && <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-[#B3B69C] px-1 text-center text-[11px] font-semibold leading-[18px] text-[#324642]">{badges.inquiries}</span>}
+              </Link>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex h-10 items-center gap-2 rounded-lg px-2 hover:bg-[hsl(var(--admin-hover))] outline-none">
+                    <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#324642] text-xs font-semibold text-white">
+                      {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : initials}
+                    </span>
+                    <span className="hidden text-left sm:block">
+                      <span className="block max-w-[140px] truncate text-sm font-semibold leading-tight">{displayName}</span>
+                      <span className="block text-xs text-muted-foreground">{role ? ROLE_LABELS[role] ?? role : ""}</span>
+                    </span>
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuItem asChild><Link to="/admin/settings/account"><User className="mr-2 h-4 w-4" />Mein Konto</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link to="/admin/einstellungen"><Settings className="mr-2 h-4 w-4" />Einstellungen</Link></DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={signOut}><LogOut className="mr-2 h-4 w-4" />Abmelden</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </header>
           <main className="p-8">
-            {openIssues > 0 && location.pathname !== "/admin/gsc-monitor" && (
-              <Link
-                to="/admin/gsc-monitor"
-                className="mb-6 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 hover:bg-red-100 transition-colors"
-              >
-                <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
-                <div className="flex-1">
-                  <strong>{openIssues}</strong> offene{openIssues === 1 ? "s" : ""} Search-Console-Problem{openIssues === 1 ? "" : "e"} erkannt.
-                </div>
-                <span className="text-xs underline">Details ansehen</span>
-              </Link>
+            {(pathname.startsWith("/admin/settings/") || ["/admin/entra-sso", "/admin/chat-widget", "/admin/consultation-widget"].includes(pathname)) && (
+              <Link to="/admin/einstellungen" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">← Zurück zu Einstellungen</Link>
             )}
-            {settingsSubPaths.slice(1).some((p) => location.pathname.startsWith(p)) || location.pathname.startsWith("/admin/settings/") ? (
-              <Link to="/admin/settings" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-                ← Zurück zu Einstellungen
-              </Link>
-            ) : null}
             <Outlet />
           </main>
         </div>
+        <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       </div>
     </TooltipProvider>
   );

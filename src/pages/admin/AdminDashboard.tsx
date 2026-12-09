@@ -6,6 +6,7 @@ import {
   ArrowRight, Building2, AlertCircle,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAdminBadges } from "@/hooks/useAdminBadges";
 
 /** Compact stat — inline icon + number, minimal chrome */
 const MiniStat = ({ label, count, icon: Icon, to, sub, accent }: any) => (
@@ -175,6 +176,7 @@ const AdminDashboard = () => {
 
   return (
     <div className="space-y-8">
+      <GscNotice />
       <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
           <h1 className="font-heading text-2xl font-semibold text-foreground">Dashboard</h1>
@@ -355,3 +357,14 @@ const AdminDashboard = () => {
 };
 
 export default AdminDashboard;
+
+function GscNotice() {
+  const { gsc } = useAdminBadges();
+  if (!gsc) return null;
+  return (
+    <Link to="/admin/auswertung?tab=search-console" className="flex items-center justify-between gap-3 rounded-xl border border-[#F5DDD8] bg-[#F5DDD8]/50 px-4 py-3 text-sm text-[#B23A2D] hover:bg-[#F5DDD8]">
+      <span><strong>{gsc}</strong> offene{gsc === 1 ? "s" : ""} Search-Console-Problem{gsc === 1 ? "" : "e"}</span>
+      <span className="underline">Ansehen</span>
+    </Link>
+  );
+}
