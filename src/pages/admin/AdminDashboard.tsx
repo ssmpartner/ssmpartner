@@ -1,370 +1,218 @@
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import EmptyState from "@/components/admin/ui/EmptyState";
+import { greeting, longDate, relativeTime, changePct } from "@/lib/adminDates";
 import {
-  Image, FileText, Users, Briefcase, Newspaper, Calendar, MessageSquare,
-  Mail, Eye, Heart, MessageCircle, UserCheck, TrendingUp, MapPin,
-  ArrowRight, Building2, AlertCircle,
+  Inbox, Users, Briefcase, SearchCheck, ChevronRight, Newspaper, Calendar, AlertCircle,
+  FileText, FolderOpen, CheckCircle2, Plus,
 } from "lucide-react";
-import { Link } from "react-router-dom";
-import { useAdminBadges } from "@/hooks/useAdminBadges";
 
-/** Compact stat — inline icon + number, minimal chrome */
-const MiniStat = ({ label, count, icon: Icon, to, sub, accent }: any) => (
-  <Link
-    to={to}
-    className="group flex items-center gap-3 bg-card border rounded-xl px-3 py-2.5 hover:border-primary/40 hover:shadow-sm transition-all"
-  >
-    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${accent || "bg-muted text-foreground"}`}>
-      <Icon size={14} />
-    </div>
-    <div className="flex-1 min-w-0">
-      <div className="flex items-baseline gap-1.5">
-        <span className="font-heading text-lg font-semibold text-foreground leading-none">{count ?? "—"}</span>
-        {sub && <span className="text-[10px] text-muted-foreground truncate">{sub}</span>}
-      </div>
-      <p className="font-body text-[11px] text-muted-foreground truncate mt-0.5">{label}</p>
-    </div>
-    <ArrowRight size={12} className="text-muted-foreground/40 opacity-0 group-hover:opacity-100 group-hover:text-primary transition-all shrink-0" />
-  </Link>
-);
+const card = "rounded-xl border border-border bg-card";
+const chipPos = "bg-[#D4E5DC] text-[#4F7A5F]";
+const chipNeg = "bg-[#F5DDD8] text-[#B23A2D]";
+const chip = "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold";
 
-/** Featured highlight tile — for the 1-2 most important KPIs */
-const HighlightStat = ({ label, count, icon: Icon, to, sub }: any) => (
-  <Link
-    to={to}
-    className="group relative overflow-hidden bg-primary text-primary-foreground rounded-2xl p-4 hover:shadow-lg transition-all"
-  >
-    <div className="relative z-10 flex items-start justify-between">
-      <div>
-        <p className="font-heading text-3xl font-semibold leading-none">{count ?? "—"}</p>
-        <p className="font-body text-xs opacity-80 mt-2">{label}</p>
-        {sub && <p className="font-body text-[10px] opacity-60 mt-0.5">{sub}</p>}
+async function countSessions(fromIso: string, toIso: string) {
+  const sessions = new Set<string>();
+  let anon = 0;
+  for (let offset = 0; offset < 50000; offset += 1000) {
+    const { data, error } = await supabase.from("page_views").select("session_id")
+      .gte("created_at", fromIso).lt("created_at", toIso).range(offset, offset + 999);
+    if (error || !data?.length) break;
+    data.forEach((r) => (r.session_id ? sessions.add(r.session_id) : anon++));
+    if (data.length < 1000) break;
+  }
+  return sessions.size + anon;
+}
+
+function useStartData() {
+  return useQuery({
+    queryKey: ["admin_start"],
+    queryFn: async () => {
+      const now = new Date();
+      const d7 = new Date(now.getTime() - 7 * 864e5).toISOString();
+      const d14 = new Date(now.getTime() - 14 * 864e5).toISOString();
+      const in7 = new Date(now.getTime() + 7 * 864e5).toISOString();
+      const nowIso = now.toISOString();
+      const [newInq, unassigned, jobs, gsc, drafts, deadlines, upcoming, news, events, content, team, visitors, prevVisitors] = await Promise.all([
+        supabase.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "new"),
+        supabase.from("inquiries").select("id, name, subject, created_at").eq("status", "new").is("assigned_to", null).order("created_at", { ascending: false }).limit(5),
+        supabase.from("job_positions").select("id", { count: "exact", head: true }).eq("active", true),
+        supabase.from("gsc_monitor_issues").select("id, message, detected_at", { count: "exact" }).is("resolved_at", null).eq("acknowledged", false).order("detected_at", { ascending: false }).limit(3),
+        supabase.from("news_posts").select("id, title, updated_at").eq("published", false).order("updated_at", { ascending: false }).limit(5),
+        supabase.from("events").select("id, title, registration_deadline").gte("registration_deadline", nowIso).lte("registration_deadline", in7).order("registration_deadline").limit(5),
+        supabase.from("events").select("id, title, start_at, capacity").gte("start_at", nowIso).order("start_at").limit(3),
+        supabase.from("news_posts").select("id, title, updated_at").order("updated_at", { ascending: false }).limit(5),
+        supabase.from("events").select("id, title, updated_at").order("updated_at", { ascending: false }).limit(5),
+        supabase.from("site_content").select("id, page, section_key, updated_at").order("updated_at", { ascending: false }).limit(5),
+        supabase.from("team_members").select("id, name, updated_at").order("updated_at", { ascending: false }).limit(5),
+        countSessions(d7, nowIso),
+        countSessions(d14, d7),
+      ]);
+      const upcomingIds = (upcoming.data ?? []).map((e) => e.id);
+      const regs = upcomingIds.length
+        ? (await supabase.from("event_registrations").select("event_id").in("event_id", upcomingIds)).data ?? []
+        : [];
+      const tally: Record<string, number> = {};
+      regs.forEach((r) => (tally[r.event_id] = (tally[r.event_id] ?? 0) + 1));
+
+      type Task = { key: string; icon: React.ElementType; text: string; meta: string; to: string; at: string };
+      const tasks: Task[] = [
+        ...(unassigned.data ?? []).map((i) => ({ key: "i" + i.id, icon: Inbox, text: `Neue Anfrage von ${i.name}`, meta: `${i.subject || "Ohne Betreff"} · noch niemand zuständig · ${relativeTime(i.created_at)}`, to: `/admin/postfach?id=${i.id}`, at: i.created_at })),
+        ...(gsc.data ?? []).map((g: any) => ({ key: "g" + g.id, icon: AlertCircle, text: g.message || "Search-Console-Problem", meta: `Search Console · ${relativeTime(g.detected_at)}`, to: "/admin/auswertung?tab=search-console", at: g.detected_at })),
+        ...(deadlines.data ?? []).map((e) => ({ key: "e" + e.id, icon: Calendar, text: `Anmeldeschluss: ${e.title}`, meta: `endet am ${new Date(e.registration_deadline!).toLocaleDateString("de-CH")}`, to: "/admin/events", at: e.registration_deadline! })),
+        ...(drafts.data ?? []).map((n) => ({ key: "n" + n.id, icon: Newspaper, text: `News im Entwurf: ${n.title}`, meta: `zuletzt bearbeitet ${relativeTime(n.updated_at)}`, to: "/admin/news", at: n.updated_at })),
+      ].slice(0, 5);
+
+      const recent = [
+        ...(news.data ?? []).map((n) => ({ key: "n" + n.id, kind: "News", title: n.title, at: n.updated_at, to: "/admin/news" })),
+        ...(events.data ?? []).map((e) => ({ key: "e" + e.id, kind: "Event", title: e.title, at: e.updated_at, to: "/admin/events" })),
+        ...(content.data ?? []).map((c) => ({ key: "c" + c.id, kind: "Seitentext", title: `${c.page} · ${c.section_key}`, at: c.updated_at, to: "/admin/seiten?tab=texte" })),
+        ...(team.data ?? []).map((t) => ({ key: "t" + t.id, kind: "Team", title: t.name, at: t.updated_at, to: "/admin/personen?tab=team" })),
+      ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
+
+      return {
+        newInquiries: newInq.count ?? 0, jobs: jobs.count ?? 0, gsc: gsc.count ?? 0,
+        visitors, prevVisitors, tasks, recent,
+        upcoming: (upcoming.data ?? []).map((e) => ({ ...e, registered: tally[e.id] ?? 0 })),
+      };
+    },
+    refetchInterval: 5 * 60 * 1000,
+  });
+}
+
+const Kpi = ({ label, value, extra, to }: { label: string; value: React.ReactNode; extra?: React.ReactNode; to?: string }) => {
+  const inner = (
+    <div className={`${card} h-full p-5 ${to ? "transition-colors hover:bg-[hsl(var(--admin-hover))]" : ""}`}>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <div className="mt-2 flex items-end justify-between gap-2">
+        <span className="text-3xl font-bold text-foreground">{value}</span>
+        {extra}
       </div>
-      <Icon size={18} className="opacity-60" />
     </div>
-    <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-primary-foreground/10 blur-2xl" />
-  </Link>
-);
+  );
+  return to ? <Link to={to}>{inner}</Link> : inner;
+};
+
+const QUICK = [
+  { to: "/admin/seiten", icon: FileText, title: "Seiten & Texte", line: "Texte, Bilder und Menü" },
+  { to: "/admin/personen", icon: Users, title: "Personen", line: "Team, Konten, Visitenkarten" },
+  { to: "/admin/news", icon: Newspaper, title: "News", line: "Beiträge fürs Portal" },
+  { to: "/admin/events", icon: Calendar, title: "Events", line: "Anlässe und Anmeldungen" },
+  { to: "/admin/mediathek", icon: FolderOpen, title: "Mediathek", line: "Bilder und Dokumente" },
+  { to: "/admin/karriere", icon: Briefcase, title: "Karriere", line: "Stellen, Videos, FAQ" },
+];
 
 const AdminDashboard = () => {
-  const { data: stats } = useQuery({
-    queryKey: ["admin-dashboard-stats"],
-    queryFn: async () => {
-      const c = (table: string, filter?: (q: any) => any) => {
-        let q = supabase.from(table as any).select("*", { count: "exact", head: true });
-        if (filter) q = filter(q);
-        return q.then(({ count }: any) => count || 0);
-      };
-      const nowIso = new Date().toISOString();
-      const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString();
-      const [
-        sliderCount, contentCount, teamCount, jobCount, agencyCount,
-        newsCount, newsPublished, eventsCount, eventsUpcoming,
-        inquiriesNew, inquiriesTotal, registrationsTotal,
-        chatSessionsWeek, newsViewsWeek, newsLikes, newsComments,
-      ] = await Promise.all([
-        c("slider_images"),
-        c("site_content"),
-        c("team_members"),
-        c("job_positions", (q) => q.eq("active", true)),
-        c("agencies", (q) => q.eq("active", true)),
-        c("news_posts"),
-        c("news_posts", (q) => q.eq("published", true)),
-        c("events"),
-        c("events", (q) => q.eq("published", true).gte("start_at", nowIso)),
-        c("inquiries", (q) => q.eq("status", "new")),
-        c("inquiries"),
-        c("event_registrations"),
-        c("chat_sessions", (q) => q.gte("created_at", weekAgo)),
-        c("news_views", (q) => q.gte("viewed_at", weekAgo)),
-        c("news_likes"),
-        c("news_comments", (q) => q.eq("hidden", false)),
-      ]);
-      return {
-        sliderCount, contentCount, teamCount, jobCount, agencyCount,
-        newsCount, newsPublished, eventsCount, eventsUpcoming,
-        inquiriesNew, inquiriesTotal, registrationsTotal,
-        chatSessionsWeek, newsViewsWeek, newsLikes, newsComments,
-      };
-    },
-  });
-
-  const { data: upcomingEvents } = useQuery({
-    queryKey: ["admin-dashboard-upcoming-events"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("events" as any)
-        .select("id, title, slug, start_at, location, capacity, cover_image_url")
-        .eq("published", true)
-        .gte("start_at", new Date().toISOString())
-        .order("start_at", { ascending: true })
-        .limit(5) as any;
-      const ids = (data || []).map((e: any) => e.id);
-      if (!ids.length) return [];
-      const { data: regs } = await supabase
-        .from("event_registrations" as any)
-        .select("event_id")
-        .in("event_id", ids) as any;
-      const tally: Record<string, number> = {};
-      (regs || []).forEach((r: any) => { tally[r.event_id] = (tally[r.event_id] || 0) + 1; });
-      return (data || []).map((e: any) => ({ ...e, registered: tally[e.id] || 0 }));
-    },
-  });
-
-  const { data: latestInquiries } = useQuery({
-    queryKey: ["admin-dashboard-latest-inquiries"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("inquiries")
-        .select("id, name, email, subject, source, status, created_at")
-        .order("created_at", { ascending: false })
-        .limit(5);
-      return data || [];
-    },
-  });
-
-  const { data: topNews } = useQuery({
-    queryKey: ["admin-dashboard-top-news"],
-    queryFn: async () => {
-      const { data: posts } = await supabase
-        .from("news_posts" as any)
-        .select("id, title, slug, published_at, cover_image_url")
-        .eq("published", true)
-        .order("published_at", { ascending: false })
-        .limit(20) as any;
-      const ids = (posts || []).map((p: any) => p.id);
-      if (!ids.length) return [];
-      const [{ data: views }, { data: likes }] = await Promise.all([
-        supabase.from("news_views" as any).select("post_id").in("post_id", ids) as any,
-        supabase.from("news_likes" as any).select("post_id").in("post_id", ids) as any,
-      ]);
-      const tally = (rows: any[]) => {
-        const m: Record<string, number> = {};
-        (rows || []).forEach((r: any) => { m[r.post_id] = (m[r.post_id] || 0) + 1; });
-        return m;
-      };
-      const v = tally(views || []), l = tally(likes || []);
-      return (posts || [])
-        .map((p: any) => ({ ...p, views: v[p.id] || 0, likes: l[p.id] || 0 }))
-        .sort((a: any, b: any) => b.views - a.views)
-        .slice(0, 5);
-    },
-  });
-
-  const websiteCards = [
-    { label: "Slider-Bilder", count: stats?.sliderCount, icon: Image, to: "/admin/slider", accent: "bg-primary/10 text-primary" },
-    { label: "Seitentexte", count: stats?.contentCount, icon: FileText, to: "/admin/content", accent: "bg-info/10 text-info" },
-    { label: "Team", count: stats?.teamCount, icon: Users, to: "/admin/team", accent: "bg-success/10 text-success" },
-    { label: "Offene Stellen", count: stats?.jobCount, icon: Briefcase, to: "/admin/jobs", accent: "bg-warning/10 text-warning" },
-    { label: "Agenturen", count: stats?.agencyCount, icon: Building2, to: "/admin/agencies", accent: "bg-accent/30 text-accent-foreground" },
-  ];
-
-  const engagementCards = [
-    { label: "News-Aufrufe (7T)", count: stats?.newsViewsWeek, icon: Eye, to: "/admin/news", accent: "bg-primary/10 text-primary" },
-    { label: "Likes", count: stats?.newsLikes, icon: Heart, to: "/admin/news", accent: "bg-destructive/10 text-destructive" },
-    { label: "Kommentare", count: stats?.newsComments, icon: MessageCircle, to: "/admin/news", accent: "bg-info/10 text-info" },
-    { label: "Chat-Sessions (7T)", count: stats?.chatSessionsWeek, icon: MessageSquare, to: "/admin/chat-logs", accent: "bg-success/10 text-success" },
-    { label: "Event-Anmeldungen", count: stats?.registrationsTotal, icon: UserCheck, to: "/admin/events", accent: "bg-warning/10 text-warning" },
-  ];
-
-  const statusStyle: Record<string, string> = {
-    new: "bg-warning/10 text-warning",
-    in_progress: "bg-info/10 text-info",
-    done: "bg-success/10 text-success",
-    archived: "bg-muted text-muted-foreground",
-  };
+  const { profile, user } = useAuth();
+  const { data, isLoading } = useStartData();
+  const firstName = (profile?.display_name || user?.email?.split("@")[0] || "").split(/[\s.]+/)[0];
+  const pct = data ? changePct(data.visitors, data.prevVisitors) : null;
+  const dash = isLoading ? "…" : undefined;
 
   return (
-    <div className="space-y-8">
-      <GscNotice />
-      <div className="flex items-end justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold text-foreground">Dashboard</h1>
-          <p className="font-body text-sm text-muted-foreground mt-1">Überblick über Website, Portal und Engagement</p>
-        </div>
-        <div className="text-xs text-muted-foreground">
-          {new Date().toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-        </div>
+    <div className="space-y-5">
+      <PageHeader
+        title={`${greeting()}${firstName ? ", " + firstName.charAt(0).toUpperCase() + firstName.slice(1) : ""}`}
+        subtitle={longDate()}
+        actions={<>
+          <Button asChild className="h-10"><Link to="/admin/news?neu=1"><Plus className="mr-1 h-4 w-4" />Neue News</Link></Button>
+          <Button asChild variant="outline" className="h-10 bg-card"><Link to="/admin/events?neu=1"><Plus className="mr-1 h-4 w-4" />Neues Event</Link></Button>
+        </>}
+      />
+
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Neue Anfragen" value={dash ?? data!.newInquiries} to="/admin/postfach" />
+        <Kpi label="Besucher (7 Tage)" value={dash ?? data!.visitors.toLocaleString("de-CH")}
+          extra={pct !== null && <span className={`${chip} ${pct >= 0 ? chipPos : chipNeg}`}>{pct >= 0 ? "+" : ""}{pct}% zur Vorwoche</span>} />
+        <Kpi label="Offene Stellen" value={dash ?? data!.jobs} to="/admin/karriere?tab=stellen" />
+        <Kpi label="Search Console" value={dash ?? data!.gsc} to="/admin/auswertung?tab=search-console"
+          extra={data && (data.gsc === 0 ? <span className={`${chip} ${chipPos}`}>Alles gut</span> : <span className={`${chip} ${chipNeg}`}>{data.gsc} offen</span>)} />
       </div>
 
-      {/* Highlights — Portal & Kommunikation as featured tiles */}
-      <section>
-        <div className="flex items-center gap-2 mb-3">
-          <Newspaper size={14} className="text-muted-foreground" />
-          <h2 className="font-heading text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Portal & Kommunikation</h2>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <HighlightStat label="Neue Anfragen" count={stats?.inquiriesNew} sub={`${stats?.inquiriesTotal ?? 0} gesamt`} icon={Mail} to="/admin/inquiries" />
-          <HighlightStat label="Bevorstehende Events" count={stats?.eventsUpcoming} sub={`${stats?.eventsCount ?? 0} gesamt`} icon={Calendar} to="/admin/events" />
-          <HighlightStat label="News veröffentlicht" count={stats?.newsPublished} sub={`${stats?.newsCount ?? 0} gesamt`} icon={Newspaper} to="/admin/news" />
-          <HighlightStat label="Event-Anmeldungen" count={stats?.registrationsTotal} icon={UserCheck} to="/admin/events" />
-        </div>
-      </section>
-
-      {/* Website + Engagement side-by-side, compact */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section>
-          <div className="flex items-center gap-2 mb-3">
-            <TrendingUp size={14} className="text-muted-foreground" />
-            <h2 className="font-heading text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Website-Inhalte</h2>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {websiteCards.map((c) => <MiniStat key={c.label} {...c} />)}
-          </div>
+      <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
+        <section className={`${card} p-5`}>
+          <h2 className="mb-3 font-bold">Offen</h2>
+          {data && data.tasks.length === 0 ? (
+            <div className="flex items-center gap-3 py-6 text-sm text-muted-foreground"><CheckCircle2 className="h-5 w-5 text-[#4F7A5F]" />Alles erledigt. Schön!</div>
+          ) : (
+            <ul className="divide-y divide-border">
+              {(data?.tasks ?? []).map((t) => (
+                <li key={t.key}>
+                  <Link to={t.to} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-[hsl(var(--admin-hover))]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[hsl(var(--admin-hover))]"><t.icon className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{t.text}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{t.meta}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
-        <section>
-          <div className="flex items-center gap-2 mb-3">
-            <Heart size={14} className="text-muted-foreground" />
-            <h2 className="font-heading text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Engagement (7 Tage)</h2>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {engagementCards.map((c) => <MiniStat key={c.label} {...c} />)}
+        <section className={`${card} p-5`}>
+          <h2 className="mb-3 font-bold">Schnellzugriff</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {QUICK.map((q) => (
+              <Link key={q.to} to={q.to} className="rounded-lg border border-border p-3 transition-colors hover:bg-[hsl(var(--admin-hover))]">
+                <q.icon className="mb-2 h-5 w-5" />
+                <p className="text-sm font-semibold">{q.title}</p>
+                <p className="truncate text-xs text-muted-foreground">{q.line}</p>
+              </Link>
+            ))}
           </div>
         </section>
       </div>
 
-      {/* Two-column: Upcoming Events + Latest Inquiries */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Upcoming Events */}
-        <section className="bg-card border rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Calendar size={16} className="text-primary" />
-              <h3 className="font-heading text-base font-semibold text-foreground">Bevorstehende Events</h3>
-            </div>
-            <Link to="/admin/events" className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1">
-              Verwalten <ArrowRight size={12} />
-            </Link>
-          </div>
-          {upcomingEvents && upcomingEvents.length > 0 ? (
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className={`${card} p-5`}>
+          <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">Nächste Events</h2><Link to="/admin/events" className="text-sm text-muted-foreground hover:text-foreground">Alle</Link></div>
+          {data && data.upcoming.length === 0 ? <EmptyState icon={Calendar} title="Keine kommenden Events" /> : (
             <ul className="space-y-3">
-              {upcomingEvents.map((e: any) => {
-                const start = new Date(e.start_at);
-                const pct = e.capacity ? Math.min(100, Math.round((e.registered / e.capacity) * 100)) : null;
+              {(data?.upcoming ?? []).map((e) => {
+                const d = new Date(e.start_at);
                 return (
-                  <li key={e.id} className="flex items-center gap-3 p-3 rounded-xl border hover:bg-muted/40 transition-colors">
-                    <div className="text-center bg-primary/10 text-primary rounded-xl px-3 py-2 shrink-0 min-w-[56px]">
-                      <div className="text-[10px] font-semibold uppercase">{start.toLocaleDateString("de-CH", { month: "short" })}</div>
-                      <div className="text-lg font-bold leading-none">{start.getDate()}</div>
+                  <li key={e.id} className="flex items-center gap-4">
+                    <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-[#324642] text-white">
+                      <span className="text-lg font-bold leading-none">{d.getDate()}</span>
+                      <span className="text-[11px] uppercase text-[#B3B69C]">{d.toLocaleDateString("de-CH", { month: "short" })}</span>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm text-foreground truncate">{e.title}</p>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                        <span>{start.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" })} Uhr</span>
-                        {e.location && <span className="inline-flex items-center gap-1"><MapPin size={10} /> {e.location}</span>}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-sm font-semibold text-foreground">
-                        {e.registered}{e.capacity ? `/${e.capacity}` : ""}
-                      </div>
-                      <div className="text-[10px] text-muted-foreground">Anmeldungen</div>
-                      {pct !== null && (
-                        <div className="w-16 h-1 bg-muted rounded-full overflow-hidden mt-1">
-                          <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
-                        </div>
-                      )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{e.title}</p>
+                      <p className="text-xs text-muted-foreground">{d.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" })} Uhr · Anmeldungen {e.registered}{e.capacity ? `/${e.capacity}` : ""}</p>
                     </div>
                   </li>
                 );
               })}
             </ul>
-          ) : (
-            <div className="text-center py-8 text-sm text-muted-foreground">Keine bevorstehenden Events</div>
           )}
         </section>
-
-        {/* Latest Inquiries */}
-        <section className="bg-card border rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Mail size={16} className="text-primary" />
-              <h3 className="font-heading text-base font-semibold text-foreground">Neueste Anfragen</h3>
-            </div>
-            <Link to="/admin/inquiries" className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1">
-              Alle <ArrowRight size={12} />
-            </Link>
-          </div>
-          {latestInquiries && latestInquiries.length > 0 ? (
-            <ul className="space-y-2">
-              {latestInquiries.map((i: any) => (
-                <li key={i.id} className="flex items-center gap-3 p-3 rounded-xl border hover:bg-muted/40 transition-colors">
-                  <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0">
-                    <AlertCircle size={14} className="text-muted-foreground" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm text-foreground truncate">{i.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{i.subject || i.email}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${statusStyle[i.status] || "bg-muted text-muted-foreground"}`}>
-                      {i.status}
-                    </span>
-                    <div className="text-[10px] text-muted-foreground mt-1">
-                      {new Date(i.created_at).toLocaleDateString("de-CH")}
-                    </div>
-                  </div>
+        <section className={`${card} p-5`}>
+          <h2 className="mb-3 font-bold">Zuletzt geändert</h2>
+          {data && data.recent.length === 0 ? <EmptyState title="Noch keine Änderungen" /> : (
+            <ul className="divide-y divide-border">
+              {(data?.recent ?? []).map((r) => (
+                <li key={r.key}>
+                  <Link to={r.to} className="flex items-center gap-3 py-2.5 hover:text-foreground">
+                    <span className={`${chip} bg-[hsl(var(--admin-hover))] text-[#6A7C76]`}>{r.kind}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{r.title}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{relativeTime(r.at)}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
-          ) : (
-            <div className="text-center py-8 text-sm text-muted-foreground">Keine Anfragen</div>
           )}
         </section>
       </div>
-
-      {/* Top News */}
-      <section className="bg-card border rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <TrendingUp size={16} className="text-primary" />
-            <h3 className="font-heading text-base font-semibold text-foreground">Top News (nach Aufrufen)</h3>
-          </div>
-          <Link to="/admin/news" className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1">
-            Alle News <ArrowRight size={12} />
-          </Link>
-        </div>
-        {topNews && topNews.length > 0 ? (
-          <ul className="space-y-2">
-            {topNews.map((n: any, idx: number) => (
-              <li key={n.id} className="flex items-center gap-3 p-3 rounded-xl border hover:bg-muted/40 transition-colors">
-                <span className="font-heading text-sm font-semibold text-muted-foreground w-5 text-center shrink-0">{idx + 1}</span>
-                {n.cover_image_url ? (
-                  <img src={n.cover_image_url} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />
-                ) : (
-                  <div className="w-10 h-10 rounded-lg bg-muted shrink-0" />
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm text-foreground truncate">{n.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {n.published_at ? new Date(n.published_at).toLocaleDateString("de-CH") : "—"}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground shrink-0">
-                  <span className="inline-flex items-center gap-1"><Eye size={12} /> {n.views}</span>
-                  <span className="inline-flex items-center gap-1"><Heart size={12} /> {n.likes}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="text-center py-8 text-sm text-muted-foreground">Noch keine News veröffentlicht</div>
-        )}
-      </section>
     </div>
   );
 };
 
 export default AdminDashboard;
-
-function GscNotice() {
-  const { gsc } = useAdminBadges();
-  if (!gsc) return null;
-  return (
-    <Link to="/admin/auswertung?tab=search-console" className="flex items-center justify-between gap-3 rounded-xl border border-[#F5DDD8] bg-[#F5DDD8]/50 px-4 py-3 text-sm text-[#B23A2D] hover:bg-[#F5DDD8]">
-      <span><strong>{gsc}</strong> offene{gsc === 1 ? "s" : ""} Search-Console-Problem{gsc === 1 ? "" : "e"}</span>
-      <span className="underline">Ansehen</span>
-    </Link>
-  );
-}

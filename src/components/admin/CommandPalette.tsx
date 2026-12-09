@@ -39,7 +39,7 @@ const CommandPalette = ({ open, onOpenChange }: { open: boolean; onOpenChange: (
     queryFn: async () => {
       const [team, profiles, news, events] = await Promise.all([
         supabase.from("team_members").select("id, name").order("name").limit(500),
-        supabase.from("profiles").select("user_id, display_name").order("display_name").limit(500),
+        supabase.from("profiles").select("id, display_name").order("display_name").limit(500),
         supabase.from("news_posts").select("id, title").order("created_at", { ascending: false }).limit(200),
         supabase.from("events").select("id, title").order("created_at", { ascending: false }).limit(200),
       ]);
@@ -47,7 +47,7 @@ const CommandPalette = ({ open, onOpenChange }: { open: boolean; onOpenChange: (
       const people = [
         ...(team.data ?? []).map((t) => ({ key: "t" + t.id, name: t.name, to: "/admin/personen?tab=team" })),
         ...(profiles.data ?? []).filter((p: any) => p.display_name && !names.has(p.display_name.toLowerCase()))
-          .map((p: any) => ({ key: "p" + p.user_id, name: p.display_name, to: "/admin/personen?tab=konten" })),
+          .map((p: any) => ({ key: "p" + p.id, name: p.display_name, to: "/admin/personen?tab=konten" })),
       ];
       return { people, news: news.data ?? [], events: events.data ?? [] };
     },

@@ -31,7 +31,6 @@ import PortalOrgChart from "./pages/portal/PortalOrgChart";
 import AdminOrgChart from "./pages/admin/AdminOrgChart";
 import AdminNav from "./pages/admin/AdminNav";
 import AdminHeroes from "./pages/admin/AdminHeroes";
-import AdminInquiries from "./pages/admin/AdminInquiries";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminAccountSettings from "./pages/admin/AdminAccountSettings";
 import AdminTrash from "./pages/admin/AdminTrash";
@@ -56,6 +55,7 @@ import AdminEntraSso from "./pages/admin/AdminEntraSso";
 import { Navigate } from "react-router-dom";
 import AdminNews from "./pages/admin/AdminNews";
 import AdminEvents from "./pages/admin/AdminEvents";
+import AdminPostfach from "./pages/admin/AdminPostfach";
 import { AdminSeitenHub, AdminKarriereHub, AdminKiChatHub, AdminDokumenteHub, AdminPersonenHub, AdminAuswertungHub } from "./pages/admin/hubs/AdminHubs";
 import { LEGACY_REDIRECTS } from "./lib/adminRoutes";
 import PortalNews from "./pages/portal/PortalNews";
@@ -126,7 +126,7 @@ const App = () => (
             <Route element={<ProtectedRoute />}>
               <Route element={<AdminLayout />}>
                 <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/postfach" element={<AdminInquiries />} />
+                <Route path="/admin/postfach" element={<AdminPostfach />} />
                 <Route path="/admin/seiten" element={<AdminSeitenHub />} />
                 <Route path="/admin/agenturen" element={<AdminAgencies />} />
                 <Route path="/admin/karriere" element={<AdminKarriereHub />} />
