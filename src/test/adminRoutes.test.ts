@@ -9,6 +9,8 @@ describe("legacy admin URLs", () => {
   });
   it("preselects the right tab", () => {
     expect(LEGACY_REDIRECTS["/admin/career-videos"]).toBe("/admin/karriere?tab=videos");
+    expect(LEGACY_REDIRECTS["/admin/slider"]).toBe("/admin/seiten?seite=home&tab=bilder");
+    expect(LEGACY_REDIRECTS["/admin/vag45"]).toBe("/admin/seiten?seite=vag45&tab=downloads");
     expect(LEGACY_REDIRECTS["/admin/gsc-monitor"]).toBe("/admin/auswertung?tab=search-console");
   });
   it("titles follow the nav", () => {

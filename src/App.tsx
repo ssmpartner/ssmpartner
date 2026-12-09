@@ -56,7 +56,11 @@ import { Navigate } from "react-router-dom";
 import AdminNews from "./pages/admin/AdminNews";
 import AdminEvents from "./pages/admin/AdminEvents";
 import AdminPostfach from "./pages/admin/AdminPostfach";
-import { AdminSeitenHub, AdminKarriereHub, AdminKiChatHub, AdminDokumenteHub, AdminPersonenHub, AdminAuswertungHub } from "./pages/admin/hubs/AdminHubs";
+import AdminSeitenPage from "./pages/admin/website/AdminSeitenPage";
+import AdminAgenturenPage from "./pages/admin/website/AdminAgenturenPage";
+import AdminKarrierePage from "./pages/admin/website/AdminKarrierePage";
+import AdminKiChatPage from "./pages/admin/website/AdminKiChatPage";
+import { AdminDokumenteHub, AdminPersonenHub, AdminAuswertungHub } from "./pages/admin/hubs/AdminHubs";
 import { LEGACY_REDIRECTS } from "./lib/adminRoutes";
 import PortalNews from "./pages/portal/PortalNews";
 import PortalNewsDetail from "./pages/portal/PortalNewsDetail";
@@ -127,10 +131,10 @@ const App = () => (
               <Route element={<AdminLayout />}>
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/postfach" element={<AdminPostfach />} />
-                <Route path="/admin/seiten" element={<AdminSeitenHub />} />
-                <Route path="/admin/agenturen" element={<AdminAgencies />} />
-                <Route path="/admin/karriere" element={<AdminKarriereHub />} />
-                <Route path="/admin/ki-chat" element={<AdminKiChatHub />} />
+                <Route path="/admin/seiten" element={<AdminSeitenPage />} />
+                <Route path="/admin/agenturen" element={<AdminAgenturenPage />} />
+                <Route path="/admin/karriere" element={<AdminKarrierePage />} />
+                <Route path="/admin/ki-chat" element={<AdminKiChatPage />} />
                 <Route path="/admin/news" element={<AdminNews />} />
                 <Route path="/admin/events" element={<AdminEvents />} />
                 <Route path="/admin/dokumente" element={<AdminDokumenteHub />} />
@@ -141,6 +145,7 @@ const App = () => (
                 <Route path="/admin/settings/account" element={<AdminAccountSettings />} />
                 <Route path="/admin/settings/trash" element={<AdminTrash />} />
                 <Route path="/admin/settings/smtp" element={<AdminSmtp />} />
+                <Route path="/admin/settings/social" element={<AdminSocialLinks />} />
                 <Route path="/admin/api-docs" element={<AdminApiDocs />} />
                 <Route path="/admin/docs" element={<AdminDocs />} />
                 <Route path="/admin/entra-sso" element={<AdminEntraSso />} />

@@ -71,7 +71,7 @@ function useStartData() {
       const recent = [
         ...(news.data ?? []).map((n) => ({ key: "n" + n.id, kind: "News", title: n.title, at: n.updated_at, to: "/admin/news" })),
         ...(events.data ?? []).map((e) => ({ key: "e" + e.id, kind: "Event", title: e.title, at: e.updated_at, to: "/admin/events" })),
-        ...(content.data ?? []).map((c) => ({ key: "c" + c.id, kind: "Seitentext", title: `${c.page} · ${c.section_key}`, at: c.updated_at, to: "/admin/seiten?tab=texte" })),
+        ...(content.data ?? []).map((c) => ({ key: "c" + c.id, kind: "Seitentext", title: `${c.page} · ${c.section_key}`, at: c.updated_at, to: `/admin/seiten?seite=${c.page}&tab=texte` })),
         ...(team.data ?? []).map((t) => ({ key: "t" + t.id, kind: "Team", title: t.name, at: t.updated_at, to: "/admin/personen?tab=team" })),
       ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
 

@@ -26,7 +26,7 @@ export const WEBSITE_PAGES: WebsitePage[] = [
 
 /** Groups pages like the website menu: pages linked in the menu first (menu order), then the rest. */
 export function groupPagesByMenu(menuUrls: string[]) {
-  const inMenu = menuUrls.map((u) => WEBSITE_PAGES.find((p) => p.route === u)).filter(Boolean) as WebsitePage[];
+  const inMenu = [...new Set(menuUrls)].map((u) => WEBSITE_PAGES.find((p) => p.route === u)).filter(Boolean) as WebsitePage[];
   const rest = WEBSITE_PAGES.filter((p) => !inMenu.includes(p));
   return [{ title: "Im Menü", pages: inMenu }, { title: "Weitere Seiten", pages: rest }].filter((g) => g.pages.length);
 }

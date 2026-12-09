@@ -7,12 +7,11 @@ import { ADMIN_NAV, ADMIN_SETTINGS_ITEM } from "@/lib/adminRoutes";
 import { ArrowRight, User, Newspaper, Calendar, FileText, Plus } from "lucide-react";
 
 const PAGES = [
-  { label: "Seitentexte", to: "/admin/seiten?tab=texte" },
-  { label: "Hero-Bilder", to: "/admin/seiten?tab=hero" },
-  { label: "Slider", to: "/admin/seiten?tab=slider" },
-  { label: "Menüpunkte", to: "/admin/seiten?tab=menue" },
-  { label: "VAG 45", to: "/admin/seiten?tab=vag45" },
-  { label: "Social Links", to: "/admin/seiten?tab=social" },
+  { label: "Seitentexte", to: "/admin/seiten?seite=home&tab=texte" },
+  { label: "Titelbilder & Slider", to: "/admin/seiten?seite=home&tab=bilder" },
+  { label: "Menü & Navigation", to: "/admin/seiten?seite=menue" },
+  { label: "VAG 45 Downloads & Partner", to: "/admin/seiten?seite=vag45&tab=downloads" },
+  { label: "Social Links", to: "/admin/settings/social" },
   { label: "SEO pro Seite", to: "/admin/auswertung?tab=seo" },
 ];
 const ACTIONS = [

@@ -6,3 +6,6 @@
 - Admin nav + legacy admin URL redirects live in src/lib/adminRoutes.ts (one source for sidebar, topbar title, palette, App routes); add new admin areas there.
 - Admin CI theme is scoped via `.admin-theme` (layout + body class while /admin is mounted) so website/portal tokens stay untouched.
 - Admin hub pages (/admin/seiten, /karriere, …) keep the active tab in `?tab=`; shared admin building blocks live in src/components/admin/ui/.
+- Website admin areas (Seiten, Agenturen, Karriere, KI-Chat) live in src/pages/admin/website/; page keys, routes and hero slots come from src/lib/websitePages.ts — one list for editor, redirects and SEO.
+- Drag & drop sorting uses @dnd-kit via src/components/admin/ui/SortableList.tsx; reorders save immediately, text edits save via the page's save bar.
+- Job visibility = active + optional publish_from/publish_until (src/lib/jobStatus.ts), used by admin, Career and Index so all agree.

@@ -5,6 +5,7 @@ describe("website pages", () => {
   it("groups pages in menu order, rest after", () => {
     const g = groupPagesByMenu(["/karriere", "/"]);
     expect(g[0].pages.map((p) => p.key)).toEqual(["career", "home"]);
+    expect(groupPagesByMenu(["/", "/"])[0].pages).toHaveLength(1);
     expect(g[1].pages.some((p) => p.key === "contact")).toBe(true);
   });
   it("moves an item for drag & drop", () => {

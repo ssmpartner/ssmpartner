@@ -28,12 +28,12 @@ export const ADMIN_SETTINGS_ITEM: AdminNavItem = { to: "/admin/einstellungen", l
 
 /** Old URL -> new location (with tab preselected). */
 export const LEGACY_REDIRECTS: Record<string, string> = {
-  "/admin/slider": "/admin/seiten?tab=slider",
-  "/admin/heroes": "/admin/seiten?tab=hero",
-  "/admin/nav": "/admin/seiten?tab=menue",
-  "/admin/content": "/admin/seiten?tab=texte",
-  "/admin/vag45": "/admin/seiten?tab=vag45",
-  "/admin/social-links": "/admin/seiten?tab=social",
+  "/admin/slider": "/admin/seiten?seite=home&tab=bilder",
+  "/admin/heroes": "/admin/seiten?seite=home&tab=bilder",
+  "/admin/nav": "/admin/seiten?seite=menue",
+  "/admin/content": "/admin/seiten?seite=home&tab=texte",
+  "/admin/vag45": "/admin/seiten?seite=vag45&tab=downloads",
+  "/admin/social-links": "/admin/settings/social",
   "/admin/agencies": "/admin/agenturen",
   "/admin/team": "/admin/personen?tab=team",
   "/admin/users": "/admin/personen?tab=konten",

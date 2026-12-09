@@ -14,7 +14,7 @@ const AdminSettings = () => {
     { to: "/admin/chat-knowledge", label: "KI-Chat Wissen", desc: "Wissensbasis des KI-Chats pflegen", icon: Bot },
     { to: "/admin/chat-widget", label: "KI-Chat", desc: "KI-Chat auf der Website ein-/ausblenden", icon: MessageCircle },
     { to: "/admin/consultation-widget", label: "Beratungs-Widget", desc: "Onlineberatung ein-/ausblenden", icon: Video },
-    { to: "/admin/social-links", label: "Social Media", desc: "Links zu Social-Media-Kanälen", icon: Share2 },
+    { to: "/admin/settings/social", label: "Social Media", desc: "Links zu Social-Media-Kanälen", icon: Share2 },
     { to: "/admin/settings/smtp", label: "E-Mail (SMTP)", desc: "Mailserver für Benachrichtigungen", icon: Mail },
     ...(isSuperadmin ? [{ to: "/admin/settings/trash", label: "Papierkorb", desc: "Gelöschte Einträge wiederherstellen", icon: Trash2 }] : []),
   ];
