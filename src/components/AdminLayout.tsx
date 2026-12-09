@@ -133,7 +133,7 @@ const AdminLayout = () => {
               </DropdownMenu>
             </div>
           </header>
-          <main className="p-8">
+          <main className={/^\/admin\/dokumente\/organigramm\/[^/]+$/.test(pathname) ? "" : "p-8"}>
             {(pathname.startsWith("/admin/settings/") || ["/admin/entra-sso", "/admin/chat-widget", "/admin/consultation-widget"].includes(pathname)) && (
               <Link to="/admin/einstellungen" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">← Zurück zu Einstellungen</Link>
             )}

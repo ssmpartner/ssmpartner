@@ -918,6 +918,7 @@ export type Database = {
       }
       news_posts: {
         Row: {
+          archived_at: string | null
           author_id: string | null
           category_id: string | null
           comments_enabled: boolean
@@ -941,6 +942,7 @@ export type Database = {
           visibility: string
         }
         Insert: {
+          archived_at?: string | null
           author_id?: string | null
           category_id?: string | null
           comments_enabled?: boolean
@@ -964,6 +966,7 @@ export type Database = {
           visibility?: string
         }
         Update: {
+          archived_at?: string | null
           author_id?: string | null
           category_id?: string | null
           comments_enabled?: boolean

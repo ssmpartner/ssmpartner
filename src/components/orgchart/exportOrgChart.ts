@@ -37,7 +37,7 @@ async function render(nodes: Node[], landscape: boolean) {
   try {
     const dataUrl = await toPng(el, {
       backgroundColor: PAGE_BG, width: w, height: h, pixelRatio: 2, cacheBust: true,
-      filter: (n) => !(n instanceof HTMLElement && n.classList?.contains("react-flow__handle")),
+      filter: (n) => !(n instanceof HTMLElement && (n.classList?.contains("react-flow__handle") || n.classList?.contains("org-add-btn"))),
       style: { width: `${w}px`, height: `${h}px`, transform: `translate(${vp.x}px, ${vp.y}px) scale(${vp.zoom})` },
     });
     return { dataUrl, w, h };

@@ -45,12 +45,13 @@ const empty = {
   selected_agencies: [] as string[],
 };
 
-const AdminNews = () => {
+/** Legacy screen; the new CMS embeds only its Kategorien/Statistik parts via `only`. */
+const AdminNews = ({ only, initialPostId }: { only?: "categories" | "stats"; initialPostId?: string | null } = {}) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>("posts");
+  const [tab, setTab] = useState<Tab>(only ?? "posts");
   const [editing, setEditing] = useState<typeof empty | null>(null);
-  const [statsPostId, setStatsPostId] = useState<string | null>(null);
+  const [statsPostId, setStatsPostId] = useState<string | null>(initialPostId ?? null);
   const [newCat, setNewCat] = useState({ id: "", name: "", color: "#243e3a" });
   const [step, setStep] = useState(0);
   const [picker, setPicker] = useState<null | "cover_image" | "cover_video" | "media">(null);
@@ -221,7 +222,8 @@ const AdminNews = () => {
   const statsPost = useMemo(() => posts?.find((p: any) => p.id === statsPostId), [posts, statsPostId]);
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className={only ? "" : "p-6 max-w-7xl mx-auto"}>
+      {!only && <>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-semibold text-foreground">News & Kommunikation</h1>
@@ -243,6 +245,7 @@ const AdminNews = () => {
         ))}
       </div>
 
+      </>}
       {tab === "posts" && (
         <div className="space-y-3">
           {posts?.length === 0 && <div className="text-center py-12 text-muted-foreground">Noch keine News vorhanden</div>}
