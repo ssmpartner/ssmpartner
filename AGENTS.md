@@ -9,3 +9,5 @@
 - Website admin areas (Seiten, Agenturen, Karriere, KI-Chat) live in src/pages/admin/website/; page keys, routes and hero slots come from src/lib/websitePages.ts — one list for editor, redirects and SEO.
 - Drag & drop sorting uses @dnd-kit via src/components/admin/ui/SortableList.tsx; reorders save immediately, text edits save via the page's save bar.
 - Job visibility = active + optional publish_from/publish_until (src/lib/jobStatus.ts), used by admin, Career and Index so all agree.
+- Portal admin areas (News, Events, Dokumente & Organigramm) live in src/pages/admin/portal/; news status (Entwurf/Geplant/Veröffentlicht/Archiviert) comes from src/lib/newsStatus.ts and mirrors can_view_news() in the database — change both together.
+- Organigramm editor (/admin/dokumente/organigramm/:id) adds editor-only UI to nodes via OrgEditorContext, so the portal chart stays unchanged; export filters `.org-add-btn`.

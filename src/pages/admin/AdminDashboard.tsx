@@ -64,13 +64,13 @@ function useStartData() {
       const tasks: Task[] = [
         ...(unassigned.data ?? []).map((i) => ({ key: "i" + i.id, icon: Inbox, text: `Neue Anfrage von ${i.name}`, meta: `${i.subject || "Ohne Betreff"} · noch niemand zuständig · ${relativeTime(i.created_at)}`, to: `/admin/postfach?id=${i.id}`, at: i.created_at })),
         ...(gsc.data ?? []).map((g: any) => ({ key: "g" + g.id, icon: AlertCircle, text: g.message || "Search-Console-Problem", meta: `Search Console · ${relativeTime(g.detected_at)}`, to: "/admin/auswertung?tab=search-console", at: g.detected_at })),
-        ...(deadlines.data ?? []).map((e) => ({ key: "e" + e.id, icon: Calendar, text: `Anmeldeschluss: ${e.title}`, meta: `endet am ${new Date(e.registration_deadline!).toLocaleDateString("de-CH")}`, to: "/admin/events", at: e.registration_deadline! })),
-        ...(drafts.data ?? []).map((n) => ({ key: "n" + n.id, icon: Newspaper, text: `News im Entwurf: ${n.title}`, meta: `zuletzt bearbeitet ${relativeTime(n.updated_at)}`, to: "/admin/news", at: n.updated_at })),
+        ...(deadlines.data ?? []).map((e) => ({ key: "e" + e.id, icon: Calendar, text: `Anmeldeschluss: ${e.title}`, meta: `endet am ${new Date(e.registration_deadline!).toLocaleDateString("de-CH")}`, to: `/admin/events?id=${e.id}`, at: e.registration_deadline! })),
+        ...(drafts.data ?? []).map((n) => ({ key: "n" + n.id, icon: Newspaper, text: `News im Entwurf: ${n.title}`, meta: `zuletzt bearbeitet ${relativeTime(n.updated_at)}`, to: `/admin/news/${n.id}`, at: n.updated_at })),
       ].slice(0, 5);
 
       const recent = [
-        ...(news.data ?? []).map((n) => ({ key: "n" + n.id, kind: "News", title: n.title, at: n.updated_at, to: "/admin/news" })),
-        ...(events.data ?? []).map((e) => ({ key: "e" + e.id, kind: "Event", title: e.title, at: e.updated_at, to: "/admin/events" })),
+        ...(news.data ?? []).map((n) => ({ key: "n" + n.id, kind: "News", title: n.title, at: n.updated_at, to: `/admin/news/${n.id}` })),
+        ...(events.data ?? []).map((e) => ({ key: "e" + e.id, kind: "Event", title: e.title, at: e.updated_at, to: `/admin/events?id=${e.id}` })),
         ...(content.data ?? []).map((c) => ({ key: "c" + c.id, kind: "Seitentext", title: `${c.page} · ${c.section_key}`, at: c.updated_at, to: `/admin/seiten?seite=${c.page}&tab=texte` })),
         ...(team.data ?? []).map((t) => ({ key: "t" + t.id, kind: "Team", title: t.name, at: t.updated_at, to: "/admin/personen?tab=team" })),
       ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
@@ -120,7 +120,7 @@ const AdminDashboard = () => {
         title={`${greeting()}${firstName ? ", " + firstName.charAt(0).toUpperCase() + firstName.slice(1) : ""}`}
         subtitle={longDate()}
         actions={<>
-          <Button asChild className="h-10"><Link to="/admin/news?neu=1"><Plus className="mr-1 h-4 w-4" />Neue News</Link></Button>
+          <Button asChild className="h-10"><Link to="/admin/news/neu"><Plus className="mr-1 h-4 w-4" />Neue News</Link></Button>
           <Button asChild variant="outline" className="h-10 bg-card"><Link to="/admin/events?neu=1"><Plus className="mr-1 h-4 w-4" />Neues Event</Link></Button>
         </>}
       />

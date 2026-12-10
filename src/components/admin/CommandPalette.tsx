@@ -15,7 +15,7 @@ const PAGES = [
   { label: "SEO pro Seite", to: "/admin/auswertung?tab=seo" },
 ];
 const ACTIONS = [
-  { label: "Neue News", to: "/admin/news?neu=1" },
+  { label: "Neue News", to: "/admin/news/neu" },
   { label: "Neues Event", to: "/admin/events?neu=1" },
   { label: "Neue Stelle", to: "/admin/karriere?tab=stellen&neu=1" },
   { label: "Person hinzufügen", to: "/admin/personen?tab=team&neu=1" },
@@ -77,12 +77,12 @@ const CommandPalette = ({ open, onOpenChange }: { open: boolean; onOpenChange: (
         )}
         {!!data?.news.length && (
           <CommandGroup heading="News">
-            {data.news.map((n) => <CommandItem key={n.id} value={"news " + n.title + " " + n.id} onSelect={() => go("/admin/news")}><Newspaper className="mr-2 h-4 w-4" />{n.title}</CommandItem>)}
+            {data.news.map((n) => <CommandItem key={n.id} value={"news " + n.title + " " + n.id} onSelect={() => go(`/admin/news/${n.id}`)}><Newspaper className="mr-2 h-4 w-4" />{n.title}</CommandItem>)}
           </CommandGroup>
         )}
         {!!data?.events.length && (
           <CommandGroup heading="Events">
-            {data.events.map((e) => <CommandItem key={e.id} value={"event " + e.title + " " + e.id} onSelect={() => go("/admin/events")}><Calendar className="mr-2 h-4 w-4" />{e.title}</CommandItem>)}
+            {data.events.map((e) => <CommandItem key={e.id} value={"event " + e.title + " " + e.id} onSelect={() => go(`/admin/events?id=${e.id}`)}><Calendar className="mr-2 h-4 w-4" />{e.title}</CommandItem>)}
           </CommandGroup>
         )}
       </CommandList>

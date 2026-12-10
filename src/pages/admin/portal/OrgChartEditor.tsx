@@ -306,8 +306,8 @@ const Editor = () => {
         <div ref={wrap} className="min-w-0 flex-1 bg-[#F7F7F3]" style={{ colorScheme: "light" }} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
           <OrgEditorContext.Provider value={preview ? null : { addChild }}>
             <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} defaultEdgeOptions={edgeDefaults}
-              onNodesChange={(c) => { onNodesChange(c); if ((c as any[]).some((x) => x.type !== "select" && x.type !== "dimensions")) setDirty(true); }}
-              onEdgesChange={(c) => { onEdgesChange(c); if ((c as any[]).some((x) => x.type !== "select")) setDirty(true); }}
+              onNodesChange={(c) => { onNodesChange(c); if (([] as any[]).concat(c as unknown as any).some((x) => x.type !== "select" && x.type !== "dimensions")) setDirty(true); }}
+              onEdgesChange={(c) => { onEdgesChange(c); if (([] as any[]).concat(c as unknown as any).some((x) => x.type !== "select")) setDirty(true); }}
               onConnect={onConnect} connectionMode={ConnectionMode.Loose} onNodeDragStart={onNodeDragStart} onNodeDrag={onNodeDrag} onNodeDragStop={onNodeDragStop}
               nodesDraggable={!preview} nodesConnectable={!preview} elementsSelectable={!preview}
               fitView snapToGrid snapGrid={[10, 10]} deleteKeyCode={preview ? null : ["Delete", "Backspace"]} proOptions={{ hideAttribution: true }}>

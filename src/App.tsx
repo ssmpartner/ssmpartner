@@ -53,8 +53,10 @@ import AdminSEO from "./pages/admin/AdminSEO";
 import AdminGscMonitor from "./pages/admin/AdminGscMonitor";
 import AdminEntraSso from "./pages/admin/AdminEntraSso";
 import { Navigate } from "react-router-dom";
-import AdminNews from "./pages/admin/AdminNews";
-import AdminEvents from "./pages/admin/AdminEvents";
+import AdminNewsList from "./pages/admin/portal/AdminNewsList";
+import AdminNewsEditor from "./pages/admin/portal/AdminNewsEditor";
+import AdminEventsPage from "./pages/admin/portal/AdminEventsPage";
+import OrgChartEditor from "./pages/admin/portal/OrgChartEditor";
 import AdminPostfach from "./pages/admin/AdminPostfach";
 import AdminSeitenPage from "./pages/admin/website/AdminSeitenPage";
 import AdminAgenturenPage from "./pages/admin/website/AdminAgenturenPage";
@@ -135,9 +137,11 @@ const App = () => (
                 <Route path="/admin/agenturen" element={<AdminAgenturenPage />} />
                 <Route path="/admin/karriere" element={<AdminKarrierePage />} />
                 <Route path="/admin/ki-chat" element={<AdminKiChatPage />} />
-                <Route path="/admin/news" element={<AdminNews />} />
-                <Route path="/admin/events" element={<AdminEvents />} />
+                <Route path="/admin/news" element={<AdminNewsList />} />
+                <Route path="/admin/news/:id" element={<AdminNewsEditor />} />
+                <Route path="/admin/events" element={<AdminEventsPage />} />
                 <Route path="/admin/dokumente" element={<AdminDokumenteHub />} />
+                <Route path="/admin/dokumente/organigramm/:id" element={<OrgChartEditor />} />
                 <Route path="/admin/personen" element={<AdminPersonenHub />} />
                 <Route path="/admin/mediathek" element={<AdminMediaLibrary />} />
                 <Route path="/admin/auswertung" element={<AdminAuswertungHub />} />

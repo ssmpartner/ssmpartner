@@ -56,6 +56,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
 };
 
 const EXTRA_TITLES: Record<string, string> = {
+  "/admin/news/neu": "Neue News",
   "/admin/einstellungen": "Einstellungen",
   "/admin/settings/account": "Mein Konto",
   "/admin/settings/trash": "Papierkorb",

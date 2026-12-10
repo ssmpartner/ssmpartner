@@ -115,7 +115,7 @@ const AdminNewsEditor = () => {
       qc.invalidateQueries({ queryKey: ["admin-news-posts"] });
       qc.invalidateQueries({ queryKey: ["admin-news-post"] });
       qc.invalidateQueries({ queryKey: ["admin_command_palette"] });
-      toast.success({ draft: "Als Entwurf gespeichert", publish: "Veröffentlicht", archive: "Archiviert", unarchive: "Wiederhergestellt" }[mode]);
+      toast.success({ draft: "Als Entwurf gespeichert", publish: form.schedule && new Date(form.schedule) > new Date() ? "Veröffentlichung geplant" : "Veröffentlicht", archive: "Archiviert", unarchive: "Wiederhergestellt" }[mode]);
       if (isNew) navigate(`/admin/news/${postId}`, { replace: true });
     },
     onError: (e: any) => toast.error(e.message),
