@@ -52,6 +52,16 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        portal: {
+          green: "hsl(var(--portal-green))",
+          sage: "hsl(var(--portal-sage))",
+          olive: "hsl(var(--portal-olive))",
+          bg: "hsl(var(--portal-bg))",
+          pos: "hsl(var(--portal-pos))",
+          "pos-bg": "hsl(var(--portal-pos-bg))",
+          neg: "hsl(var(--portal-neg))",
+          "neg-bg": "hsl(var(--portal-neg-bg))",
+        },
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",

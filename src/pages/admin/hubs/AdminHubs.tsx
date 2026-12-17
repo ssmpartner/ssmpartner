@@ -1,6 +1,7 @@
 import TabHub from "@/components/admin/ui/TabHub";
 import StarterbriefPanel from "../portal/StarterbriefPanel";
 import OrgChartOverview from "../portal/OrgChartOverview";
+import DocumentsPanel from "../portal/DocumentsPanel";
 import AdminTeam from "../AdminTeam";
 import AdminUsers from "../AdminUsers";
 import AdminBusinessCards from "../AdminBusinessCards";
@@ -10,9 +11,10 @@ import AdminGscMonitor from "../AdminGscMonitor";
 
 // Step 1: hubs embed the existing pages; later steps redesign each tab.
 export const AdminDokumenteHub = () => (
-  <TabHub title="Dokumente & Organigramm" subtitle="Starterbrief und Organigramme fürs Portal" tabs={[
+  <TabHub title="Dokumente & Organigramm" subtitle="Starterbrief, Organigramme und Dokumentenablage fürs Portal" tabs={[
     { value: "starterbrief", label: "Starterbrief", render: () => <StarterbriefPanel /> },
     { value: "organigramm", label: "Organigramm", render: () => <OrgChartOverview /> },
+    { value: "dokumentenablage", label: "Dokumentenablage", render: () => <DocumentsPanel /> },
   ]} />
 );
 export const AdminPersonenHub = () => (

@@ -11,7 +11,7 @@ const TABLE_LABELS: Record<string, string> = {
   job_positions: "Stelle", slider_images: "Slider-Bild", vag45_downloads: "VAG45-Download",
   vag45_partners: "VAG45-Partner", chatbot_knowledge: "Chatbot-Wissen", nav_items: "Menüpunkt",
   inquiries: "Anfrage", page_heroes: "Hero-Bild", wizard_pricing: "Preis", seo_settings: "SEO",
-  site_content: "Seiteninhalt",
+  site_content: "Seiteninhalt", portal_documents: "Dokument", document_categories: "Dokument-Kategorie",
 };
 
 const TrashBin = () => {

@@ -192,3 +192,31 @@
   }
   .admin-theme .shadow-lg, .admin-theme .shadow-xl, .admin-theme .shadow-md { box-shadow: 0 1px 3px rgb(50 70 66 / 0.08); }
 }
+
+/* SSM CI – Mitarbeiterportal (MySSM): .portal-theme on the portal shell */
+@layer base {
+  :root {
+    --portal-green: 168 17% 23.5%;   /* #324642 */
+    --portal-sage: 160 8% 45%;       /* #6A7C76 */
+    --portal-olive: 67 15% 66%;      /* #B3B69C */
+    --portal-bg: 80 13% 95.5%;       /* #F4F5F2 */
+    --portal-pos: 142 21% 39%;       /* #4F7A5F */
+    --portal-pos-bg: 148 25% 86.5%;  /* #D4E5DC */
+    --portal-neg: 6 60% 44%;         /* #B23A2D */
+    --portal-neg-bg: 10 59% 90%;     /* #F5DDD8 */
+  }
+  .portal-theme {
+    --background: var(--portal-bg);
+    --foreground: var(--portal-green);
+    --card: 0 0% 100%;
+    --card-foreground: var(--portal-green);
+    --primary: var(--portal-green);
+    --primary-foreground: 0 0% 100%;
+    --muted: 80 13% 92%;
+    --muted-foreground: var(--portal-sage);
+    --destructive: var(--portal-neg);
+    --destructive-foreground: 0 0% 100%;
+    --border: 80 10% 88%;
+    --ring: var(--portal-olive);
+  }
+}

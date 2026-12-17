@@ -28,6 +28,7 @@ import AdminJobs from "./pages/admin/AdminJobs";
 import AdminStarterbrief from "./pages/admin/AdminStarterbrief";
 import PortalStarterbrief from "./pages/portal/PortalStarterbrief";
 import PortalOrgChart from "./pages/portal/PortalOrgChart";
+import PortalDocuments from "./pages/portal/PortalDocuments";
 import AdminOrgChart from "./pages/admin/AdminOrgChart";
 import AdminNav from "./pages/admin/AdminNav";
 import AdminHeroes from "./pages/admin/AdminHeroes";
@@ -127,6 +128,7 @@ const App = () => (
             <Route path="/portal/events" element={<PortalEvents />} />
             <Route path="/portal/starterbrief" element={<PortalStarterbrief />} />
             <Route path="/portal/organigramm" element={<PortalOrgChart />} />
+            <Route path="/portal/dokumente" element={<PortalDocuments />} />
 
             {/* Admin CMS */}
             <Route element={<ProtectedRoute />}>

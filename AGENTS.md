@@ -11,3 +11,4 @@
 - Job visibility = active + optional publish_from/publish_until (src/lib/jobStatus.ts), used by admin, Career and Index so all agree.
 - Portal admin areas (News, Events, Dokumente & Organigramm) live in src/pages/admin/portal/; news status (Entwurf/Geplant/Veröffentlicht/Archiviert) comes from src/lib/newsStatus.ts and mirrors can_view_news() in the database — change both together.
 - Organigramm editor (/admin/dokumente/organigramm/:id) adds editor-only UI to nodes via OrgEditorContext, so the portal chart stays unchanged; export filters `.org-add-btn`.
+- Employee portal: PortalShell (src/components/portal/) is the shared frame and `.portal-theme`/`portal-*` colours its CI tokens; start-page rules (greeting, tasks, unread, app favourites) live in src/lib/portalHome.ts and are derived, never stored. Portal page and admin tab share DocumentBrowser; files stay in the private bucket and are read only through signed URLs (src/lib/portalDocuments.ts).
