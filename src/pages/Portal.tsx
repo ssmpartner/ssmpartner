@@ -58,12 +58,17 @@ const AppsCustomizeDialog = ({ open, apps, favorites, userId, onClose }: { open:
   const save = useMutation({
     mutationFn: async () => {
       const picked = items.filter((i) => i.on);
-      const del = await supabase.from("user_app_favorites").delete().eq("user_id", userId);
-      if (del.error) throw del.error;
       // Everything ticked in the default order means "no favourites": new apps then appear automatically.
       const isDefault = picked.length === apps.length && picked.every((p, i) => p.id === apps[i].key);
-      if (picked.length && !isDefault) {
-        const { error } = await supabase.from("user_app_favorites").insert(picked.map((p, i) => ({ user_id: userId, app_key: p.id, sort_order: i })));
+      const keep = picked.length && !isDefault ? picked : [];
+      // Save the new set first, then remove the rest, so a failed save keeps the old selection.
+      if (keep.length) {
+        const { error } = await supabase.from("user_app_favorites").upsert(keep.map((p, i) => ({ user_id: userId, app_key: p.id, sort_order: i })), { onConflict: "user_id,app_key" });
+        if (error) throw error;
+      }
+      const drop = favorites.map((f) => f.app_key).filter((k) => !keep.some((p) => p.id === k));
+      if (drop.length) {
+        const { error } = await supabase.from("user_app_favorites").delete().eq("user_id", userId).in("app_key", drop);
         if (error) throw error;
       }
     },
@@ -160,7 +165,7 @@ const PortalHome = () => {
     },
   });
 
-  const { data: favorites = [] } = useQuery({
+  const { data: favorites = [], isLoading: favoritesLoading } = useQuery({
     queryKey: ["app-favorites", user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -340,7 +345,7 @@ const PortalHome = () => {
           <section className={card} aria-labelledby="apps-h">
             <div className="flex items-center justify-between">
               <h2 id="apps-h" className={cardTitle}>Meine Apps</h2>
-              <button className={moreLink} onClick={() => setCustomizing(true)}><Settings2 className="h-3.5 w-3.5" />Anpassen</button>
+              <button className={`${moreLink} disabled:opacity-50`} disabled={isLoading || favoritesLoading} onClick={() => setCustomizing(true)}><Settings2 className="h-3.5 w-3.5" />Anpassen</button>
             </div>
             {isLoading ? <div className="mt-3 h-40 animate-pulse rounded-xl bg-portal-bg" /> : (
               <ul className="mt-3 grid grid-cols-3 gap-1">
