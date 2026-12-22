@@ -22,7 +22,7 @@ export const RichTextEditor = ({ value, onChange, placeholder }: Props) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
-      Link.configure({ openOnClick: false, HTMLAttributes: { class: "text-primary underline" } }),
+      Link.configure({ protocols: ["asset"], openOnClick: false, HTMLAttributes: { class: "text-primary underline" } }),
       Image.configure({ HTMLAttributes: { class: "rounded-xl my-3 max-w-full" } }),
       Placeholder.configure({ placeholder: placeholder || "Schreibe hier den Inhalt…" }),
     ],

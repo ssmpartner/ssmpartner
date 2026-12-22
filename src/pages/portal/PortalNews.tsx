@@ -1,23 +1,35 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import PortalShell, { portalContainer } from "@/components/portal/PortalShell";
 import PortalPageHeader from "@/components/portal/PortalPageHeader";
 import { portalCard, portalChip, portalInput, portalSectionTitle } from "@/components/portal/portalStyles";
 
 import { Search, Filter, Calendar, MapPin, ArrowRight } from "lucide-react";
-import { NewsCard, NewsCardData } from "@/components/news/NewsCard";
+import { NewsCard } from "@/components/news/NewsCard";
 import { UrgentNewsBanner } from "@/components/news/UrgentNewsBanner";
 import { ImportantNewsModal } from "@/components/news/ImportantNewsModal";
+import { useNewsArchiveFacets, usePortalNewsArchive } from "@/hooks/usePortalNewsArchive";
 
 const PortalNews = () => {
   const { user, loading } = useAuth();
-  const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [monthFilter, setMonthFilter] = useState<string>("");
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const activeCategory = params.get("kategorie");
+  const activeTag = params.get("tag");
+  const monthFilter = params.get("monat") ?? "";
+  const setParam = (key: string, value: string | null) =>
+    setParams((prev) => { const next = new URLSearchParams(prev); if (value) next.set(key, value); else next.delete(key); return next; }, { replace: true });
+
+  // The field answers at once; the archive is searched shortly after typing stops.
+  const [search, setSearch] = useState(q);
+  useEffect(() => {
+    const t = setTimeout(() => { if (search.trim() !== q) setParam("q", search.trim() || null); }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
   const { data: categories } = useQuery({
     queryKey: ["news-categories"],
@@ -27,39 +39,9 @@ const PortalNews = () => {
     },
   });
 
-  const { data: news } = useQuery({
-    queryKey: ["portal-news-all"],
-    enabled: !!user,
-    queryFn: async () => {
-      const { data: posts } = await supabase
-        .from("news_posts" as any)
-        .select("id, title, slug, excerpt, cover_image_url, tags, published_at, created_at, is_important, is_highlight, category_id, news_categories(name, color)")
-        .eq("published", true)
-        .order("published_at", { ascending: false }) as any;
-
-      const ids = (posts || []).map((p: any) => p.id);
-      if (!ids.length) return [];
-
-      const [{ data: likes }, { data: comments }, { data: views }] = await Promise.all([
-        supabase.from("news_likes" as any).select("post_id").in("post_id", ids) as any,
-        supabase.from("news_comments" as any).select("post_id").in("post_id", ids).eq("hidden", false) as any,
-        supabase.from("news_views" as any).select("post_id").in("post_id", ids) as any,
-      ]);
-
-      const tally = (rows: any[]) => {
-        const m: Record<string, number> = {};
-        (rows || []).forEach((r: any) => { m[r.post_id] = (m[r.post_id] || 0) + 1; });
-        return m;
-      };
-      const lc = tally(likes), cc = tally(comments), vc = tally(views);
-
-      return (posts || []).map((p: any): NewsCardData => ({
-        ...p,
-        category: p.news_categories,
-        _count: { likes: lc[p.id] || 0, comments: cc[p.id] || 0, views: vc[p.id] || 0 },
-      }));
-    },
-  });
+  const archive = usePortalNewsArchive({ q, categoryId: activeCategory, tag: activeTag, month: monthFilter }, !!user);
+  const { data: facets } = useNewsArchiveFacets(!!user);
+  const filtered = useMemo(() => (archive.data?.pages ?? []).flatMap((p) => p.items), [archive.data]);
 
   const { data: upcomingEvents } = useQuery({
     queryKey: ["portal-news-upcoming-events"],
@@ -76,43 +58,12 @@ const PortalNews = () => {
     },
   });
 
-  const allTags = useMemo(() => {
-    const s = new Set<string>();
-    news?.forEach((n) => n.tags?.forEach((t) => s.add(t)));
-    return Array.from(s).sort();
-  }, [news]);
+  const allTags = facets?.tags ?? [];
+  const months = facets?.months ?? [];
 
-  const months = useMemo(() => {
-    const set = new Set<string>();
-    (news || []).forEach((n: any) => {
-      const iso = n.published_at || n.created_at;
-      if (!iso) return;
-      const d = new Date(iso);
-      set.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
-    });
-    return Array.from(set).sort().reverse();
-  }, [news]);
-
-  const filtered = useMemo(() => {
-    return (news || []).filter((n) => {
-      if (activeCategory && (n as any).category_id !== activeCategory) return false;
-      if (activeTag && !n.tags?.includes(activeTag)) return false;
-      if (monthFilter) {
-        const iso = (n as any).published_at || (n as any).created_at;
-        if (!iso) return false;
-        const d = new Date(iso);
-        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-        if (ym !== monthFilter) return false;
-      }
-      if (search) {
-        const q = search.toLowerCase();
-        return n.title.toLowerCase().includes(q) || n.excerpt?.toLowerCase().includes(q);
-      }
-      return true;
-    });
-  }, [news, activeCategory, activeTag, search, monthFilter]);
-
-  const highlight = filtered.find((n) => n.is_highlight) || filtered[0];
+  // The highlight comes from the first page only, so it does not jump when more news are loaded.
+  const firstPage = archive.data?.pages[0]?.items ?? [];
+  const highlight = firstPage.find((n) => n.is_highlight) || firstPage[0];
   const rest = filtered.filter((n) => n.id !== highlight?.id);
 
   if (loading || !user) return <PortalShell>{null}</PortalShell>;
@@ -170,7 +121,7 @@ const PortalNews = () => {
           </div>
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => setActiveCategory(null)}
+              onClick={() => setParam("kategorie", null)}
               className={portalChip(!activeCategory)}
             >
               Alle Kategorien
@@ -178,7 +129,7 @@ const PortalNews = () => {
             {categories?.map((cat: any) => (
               <button
                 key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
+                onClick={() => setParam("kategorie", cat.id)}
                 className={portalChip(activeCategory === cat.id)}
               >
                 {cat.name}
@@ -186,7 +137,7 @@ const PortalNews = () => {
             ))}
             <div className="ml-auto inline-flex items-center gap-2">
               <Calendar size={14} className="text-muted-foreground" />
-              <select value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} aria-label="Monat" className="h-10 rounded-[10px] border bg-card px-3 text-sm text-portal-green">
+              <select value={monthFilter} onChange={(e) => setParam("monat", e.target.value || null)} aria-label="Monat" className="h-10 rounded-[10px] border bg-card px-3 text-sm text-portal-green">
                 <option value="">Alle Monate</option>
                 {months.map((m) => {
                   const [y, mm] = m.split("-");
@@ -200,14 +151,14 @@ const PortalNews = () => {
             <div className="flex flex-wrap gap-2 items-center">
               <Filter size={14} className="text-muted-foreground" />
               {activeTag && (
-                <button onClick={() => setActiveTag(null)} className="text-xs text-primary underline">
+                <button onClick={() => setParam("tag", null)} className="text-xs text-primary underline">
                   Tag-Filter zurücksetzen
                 </button>
               )}
               {allTags.map((tag) => (
                 <button
                   key={tag}
-                  onClick={() => setActiveTag(tag === activeTag ? null : tag)}
+                  onClick={() => setParam("tag", tag === activeTag ? null : tag)}
                   className={`text-xs px-2.5 py-1 rounded-full transition-colors ${
                     activeTag === tag ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
                   }`}
@@ -219,7 +170,11 @@ const PortalNews = () => {
           )}
         </div>
 
-        {filtered.length === 0 ? (
+        {archive.isLoading ? (
+          <div className={`${portalCard} py-16 text-center text-muted-foreground`}>News werden geladen …</div>
+        ) : archive.isError ? (
+          <div className={`${portalCard} py-16 text-center text-muted-foreground`}>Die News konnten nicht geladen werden. Lade die Seite neu.</div>
+        ) : filtered.length === 0 ? (
           <div className={`${portalCard} py-16 text-center text-muted-foreground`}>Keine News gefunden.</div>
         ) : (
           <>
@@ -233,6 +188,17 @@ const PortalNews = () => {
                 {rest.map((n) => (
                   <NewsCard key={n.id} news={n} />
                 ))}
+              </div>
+            )}
+            {archive.hasNextPage && (
+              <div className="mt-10 flex justify-center">
+                <button
+                  onClick={() => archive.fetchNextPage()}
+                  disabled={archive.isFetchingNextPage}
+                  className="inline-flex h-11 items-center rounded-[10px] border bg-card px-6 text-sm font-semibold text-portal-green transition-colors hover:border-primary/40 disabled:opacity-60"
+                >
+                  {archive.isFetchingNextPage ? "Lädt …" : "Mehr laden"}
+                </button>
               </div>
             )}
           </>

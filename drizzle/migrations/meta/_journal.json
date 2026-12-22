@@ -127,6 +127,13 @@
       "when": 1797504068886,
       "tag": "0017_portal_documents_and_app_favorites",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797957650286,
+      "tag": "0018_news_files_attachments_archive",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import PortalShell, { portalContainer } from "@/components/portal/PortalShell";
 import PortalPageHeader from "@/components/portal/PortalPageHeader";
@@ -9,6 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
 import { ArrowLeft, Heart, MessageSquare, Eye, Trash2, EyeOff, AlertTriangle, Send } from "lucide-react";
 import { toast } from "sonner";
+import { NewsContent } from "@/components/news/NewsContent";
+import { newsFiles } from "@/lib/newsContent";
 
 const formatDate = (iso: string | null) => iso ? new Date(iso).toLocaleDateString("de-CH", { day: "2-digit", month: "long", year: "numeric" }) : "";
 const formatDateTime = (iso: string) => new Date(iso).toLocaleString("de-CH", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -32,6 +34,8 @@ const PortalNewsDetail = () => {
       return data;
     },
   });
+
+  const files = useMemo(() => newsFiles(post?.attachments), [post?.attachments]);
 
   // Track view
   useEffect(() => {
@@ -140,7 +144,7 @@ const PortalNewsDetail = () => {
             <img src={post.cover_image_url} alt={post.title} className="w-full h-full object-cover" />
           </div>
         ) : null}
-        <div className="prose prose-lg max-w-none text-foreground leading-relaxed mb-8" dangerouslySetInnerHTML={{ __html: post.content || "" }} />
+        <NewsContent html={post.content} files={files} attachments className="prose prose-lg max-w-none text-foreground leading-relaxed mb-8" />
 
         {post.team_members && (
           <div className="mb-8 p-5 rounded-2xl border bg-muted/30 flex items-center gap-4">

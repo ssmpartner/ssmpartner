@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { NewsContent } from "@/components/news/NewsContent";
+import { newsFiles } from "@/lib/newsContent";
 
 /**
  * Modal that blocks the portal until the user acknowledges all important
@@ -21,7 +23,7 @@ export const ImportantNewsModal = () => {
     queryFn: async () => {
       const { data: posts } = await supabase
         .from("news_posts" as any)
-        .select("id, title, slug, content, cover_image_url, published_at, news_categories(name, color)")
+        .select("id, title, slug, content, attachments, cover_image_url, published_at, news_categories(name, color)")
         .eq("is_important", true)
         .eq("published", true)
         .order("published_at", { ascending: false }) as any;
@@ -93,10 +95,7 @@ export const ImportantNewsModal = () => {
             </span>
           )}
           <h2 className="text-2xl font-semibold text-foreground mt-2 mb-4">{current.title}</h2>
-          <div
-            className="prose prose-sm max-w-none text-foreground leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: current.content || "" }}
-          />
+          <NewsContent html={current.content} files={newsFiles(current.attachments)} attachments className="prose prose-sm max-w-none text-foreground leading-relaxed" />
         </div>
 
         <div className="border-t p-6 bg-muted/30 space-y-4">

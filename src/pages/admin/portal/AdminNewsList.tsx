@@ -19,7 +19,7 @@ const Posts = () => {
   const { data: posts = [], isLoading } = useQuery({
     queryKey: ["admin-news-posts"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("news_posts").select("*, news_categories(name, color)").order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("news_posts").select("id, title, published, published_at, archived_at, created_at, visibility, is_important, is_urgent_banner, is_highlight, author_id, news_categories(name, color)").order("created_at", { ascending: false });
       if (error) throw error;
       return data as any[];
     },

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { NewsCardData } from "@/components/news/NewsCard";
 
-/** Latest published news the user may see, plus which of them the user has already opened. */
+/** Latest published news the user may see (without the imported archive), plus which of them the user has already opened. */
 export function usePortalNews(userId?: string) {
   return useQuery({
     queryKey: ["portal-home-news", userId],
@@ -13,6 +13,7 @@ export function usePortalNews(userId?: string) {
         .from("news_posts" as any)
         .select("id, title, slug, excerpt, cover_image_url, cover_video_url, tags, published_at, created_at, is_important, is_highlight, news_categories(name, color)")
         .eq("published", true)
+        .is("import_source", null) // imported archive posts never count as new or unread
         .order("published_at", { ascending: false })
         .limit(30) as any;
       if (error) throw error;
