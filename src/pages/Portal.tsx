@@ -262,8 +262,8 @@ const PortalHome = () => {
     if (isPdf(doc)) return setPreview(doc);
     try { await downloadDocument(doc); } catch (e: any) { toast.error(e.message || "Download fehlgeschlagen"); }
   };
-  const tile = "group flex w-full flex-col items-center gap-2 rounded-xl p-2 text-center hover:bg-portal-bg disabled:cursor-wait disabled:opacity-70";
-  const tileIcon = (i: number) => `flex h-11 w-11 items-center justify-center rounded-xl text-white transition-transform group-hover:-translate-y-0.5 ${i % 2 ? "bg-portal-sage" : "bg-portal-green"}`;
+  const tile = "group flex h-full w-full flex-col items-center gap-2 rounded-xl bg-portal-bg px-1.5 py-3 text-center transition-colors hover:bg-portal-olive/30 disabled:cursor-wait disabled:opacity-70";
+  const tileIcon = (i: number) => `flex h-11 w-11 items-center justify-center rounded-xl ${["bg-portal-green text-white", "bg-portal-sage text-white", "bg-portal-olive text-portal-green"][i % 3]}`;
 
   return (
     <>
@@ -306,16 +306,22 @@ const PortalHome = () => {
       <div className={`${portalContainer} grid grid-cols-[minmax(0,1fr)] gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_360px]`}>
         <div className="space-y-6">
           <section className={card} aria-labelledby="tasks-h">
-            <h2 id="tasks-h" className={cardTitle}>Deine <span className={sage}>Aufgaben</span></h2>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="tasks-h" className={cardTitle}>Deine <span className={sage}>Aufgaben</span></h2>
+              <p className="text-xs text-portal-sage" data-testid="tasks-open">{tasks.length} offen</p>
+            </div>
             {tasks.length === 0 ? (
               <p className="mt-3 flex items-center gap-2 text-sm text-portal-sage"><Check className="h-4 w-4 text-portal-pos" />Alles erledigt. Im Moment steht nichts für dich an.</p>
             ) : (
-              <ul className="mt-3 space-y-2">
+              <ul className="mt-4">
                 {tasks.map((t) => (
-                  <li key={t.id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${t.urgent ? "bg-portal-neg-bg" : "bg-portal-bg"}`}>
-                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white ${t.urgent ? "text-portal-neg" : "text-portal-green"}`}>{t.kind === "news" ? <Newspaper className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}</span>
-                    <div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-medium text-portal-green">{t.title}</p><p className={`truncate text-xs ${t.urgent ? "text-portal-neg" : "text-portal-sage"}`}>{t.hint}</p></div>
-                    <Link to={t.to} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-portal-green px-4 text-sm font-medium text-white hover:opacity-90">{t.action}<ArrowRight className="h-3.5 w-3.5" /></Link>
+                  <li key={t.id} className={`flex items-center gap-3.5 px-3.5 py-3.5 ${t.urgent ? "my-1 rounded-xl bg-portal-neg-bg" : "border-b border-border last:border-0"}`}>
+                    <span aria-hidden className={`h-[18px] w-[18px] shrink-0 rounded-[5px] border-[1.5px] bg-white ${t.urgent ? "border-portal-neg" : "border-portal-sage/60"}`} />
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 text-sm font-semibold text-portal-green">{t.title}</p>
+                      <p className={`mt-0.5 truncate text-xs ${t.urgent ? "font-semibold text-portal-neg" : "text-portal-sage"}`}>{t.hint}</p>
+                    </div>
+                    <Link to={t.to} className="shrink-0 text-sm font-semibold text-portal-green underline underline-offset-4 hover:text-portal-sage">{t.action}</Link>
                   </li>
                 ))}
               </ul>
@@ -346,21 +352,21 @@ const PortalHome = () => {
           <section className={card} aria-labelledby="apps-h">
             <div className="flex items-center justify-between">
               <h2 id="apps-h" className={cardTitle}>Meine <span className={sage}>Apps</span></h2>
-              <button className={`${moreLink} disabled:opacity-50`} disabled={isLoading || favoritesLoading} onClick={() => setCustomizing(true)}><Settings2 className="h-3.5 w-3.5" />Anpassen</button>
+              <button className="text-sm font-semibold text-portal-green underline underline-offset-4 hover:text-portal-sage disabled:opacity-50" disabled={isLoading || favoritesLoading} onClick={() => setCustomizing(true)}>Anpassen</button>
             </div>
             {isLoading ? <div className="mt-3 h-40 animate-pulse rounded-xl bg-portal-bg" /> : (
-              <ul className="mt-3 grid grid-cols-3 gap-1">
+              <ul className="mt-4 grid grid-cols-3 gap-2">
                 {apps.map((app, i) => (
                   <li key={app.key}>
                     {app.project ? (
                       <button className={tile} title={app.description} disabled={redirectingProject === app.project.project_key} onClick={() => handleProjectClick(app.project)}>
                         <span className={tileIcon(i)}>{redirectingProject === app.project.project_key ? <Loader2 className="h-5 w-5 animate-spin" /> : app.icon}</span>
-                        <span className="line-clamp-2 text-xs font-medium text-portal-green">{app.name}</span>
+                        <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-portal-green">{app.name}</span>
                       </button>
                     ) : (
                       <a className={tile} title={app.description} href={app.url} target="_blank" rel="noopener noreferrer">
                         <span className={tileIcon(i)}>{app.icon}</span>
-                        <span className="line-clamp-2 text-xs font-medium text-portal-green">{app.name}</span>
+                        <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-portal-green">{app.name}</span>
                       </a>
                     )}
                   </li>

@@ -40,12 +40,12 @@ export type HomeTask = { id: string; kind: "news" | "event"; title: string; hint
 /** Tasks are derived, never stored: unread important news first, then open event registrations. */
 export function buildTasks(input: { posts: HomeNews[]; viewedIds: Set<string>; events: HomeEvent[]; registeredIds: Set<string>; now: Date }): HomeTask[] {
   const news = input.posts.filter((p) => p.is_important && !input.viewedIds.has(p.id)).map((p): HomeTask => ({
-    id: `news:${p.id}`, kind: "news", title: p.title, hint: "Wichtige News, noch nicht gelesen", to: `/portal/news/${p.slug}`, action: "Öffnen", urgent: true,
+    id: `news:${p.id}`, kind: "news", title: p.title, hint: "Wichtige Mitteilung · noch nicht gelesen", to: `/portal/news/${p.slug}`, action: "Öffnen", urgent: true,
   }));
   const events = input.events.filter((e) => registrationOpen(e, input.now) && !input.registeredIds.has(e.id)).map((e): HomeTask => ({
     id: `event:${e.id}`, kind: "event", title: e.title,
     hint: e.registration_deadline
-      ? `Anmeldung offen bis ${new Date(e.registration_deadline).toLocaleDateString("de-CH")}`
+      ? `Anmeldeschluss ${new Date(e.registration_deadline).toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" })}`
       : `Anmeldung offen · ${new Date(e.start_at).toLocaleDateString("de-CH")}`,
     to: "/portal/events", action: "Anmelden", urgent: false,
   }));
