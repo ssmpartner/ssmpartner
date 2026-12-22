@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Navigate, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, ChevronDown, FileText, Loader2, LogOut, Newspaper, Search, User } from "lucide-react";
+import { Bell, FileText, Loader2, LogOut, Newspaper, Search, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
 import { usePortalNews } from "@/hooks/usePortalHome";
@@ -19,6 +19,9 @@ const NAV = [
   { to: "/portal/organigramm", label: "Organigramm" },
   { to: "/portal/starterbrief", label: "Starterbrief" },
 ];
+
+/** Content width and side spacing shared by the top bar, the page head and the page content. */
+export const portalContainer = "mx-auto w-full max-w-[1240px] px-4 md:px-10";
 
 const like = (q: string) => `%${q.replace(/[%_,()]/g, " ").trim()}%`;
 
@@ -52,16 +55,16 @@ const PortalSearch = () => {
   const head = "px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-portal-sage";
   const row = "flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-portal-green hover:bg-portal-bg";
   return (
-    <div ref={box} className="relative w-full max-w-xs">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60" />
+    <div ref={box} className="relative w-full max-w-[280px]">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60" />
       <input
-        type="search" value={text} aria-label="Suche in News, Dokumenten und Personen" placeholder="Suchen …"
+        type="search" value={text} aria-label="Suche in News, Dokumenten und Personen" placeholder="Personen, News, Tools suchen"
         onChange={(e) => { setText(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-        className="h-10 w-full rounded-full border border-white/15 bg-white/10 pl-9 pr-4 text-sm text-white placeholder:text-white/60 focus:border-portal-olive focus:outline-none"
+        className="h-11 w-full rounded-[10px] border border-transparent bg-white/[0.12] pl-10 pr-4 text-sm text-white placeholder:text-white/55 focus:border-portal-olive focus:outline-none"
       />
       {open && q.length >= 2 && (
-        <div role="listbox" aria-label="Suchergebnisse" className="absolute left-0 right-0 top-12 z-50 max-h-[70vh] min-w-[280px] overflow-y-auto rounded-2xl border bg-white pb-2 shadow-xl">
+        <div role="listbox" aria-label="Suchergebnisse" className="absolute left-0 right-0 top-[52px] z-50 max-h-[70vh] min-w-[280px] overflow-y-auto rounded-xl border bg-white pb-2 shadow-xl">
           {isFetching && !data ? <p className="flex items-center gap-2 p-4 text-sm text-portal-sage"><Loader2 className="h-4 w-4 animate-spin" />Suche läuft …</p>
             : empty ? <p className="p-4 text-sm text-portal-sage">Nichts gefunden für «{q}».</p> : data && (
               <>
@@ -89,76 +92,82 @@ const PortalSearch = () => {
 };
 
 /** Shared frame of the employee portal: dark green top bar and white footer. */
-const PortalShell = ({ children }: { children: React.ReactNode }) => {
+const PortalShell = ({ children, allowGuest = false }: { children: React.ReactNode; allowGuest?: boolean }) => {
   const { user, profile, role, loading, signOut } = useAuth();
   const { data: news } = usePortalNews(user?.id);
   const unread = useMemo(() => unreadNews(news?.posts ?? [], new Set(news?.viewedIds ?? [])), [news]);
 
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-portal-bg text-portal-sage">Laden …</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user && !allowGuest) return <Navigate to="/login" replace />;
 
-  const name = profile?.display_name || user.email || "";
+  const name = profile?.display_name || user?.email || "";
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap rounded-full px-3.5 py-2 text-sm transition-colors ${isActive ? "bg-white/15 font-semibold text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`;
+    `whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors ${isActive ? "bg-white/[0.12] font-semibold text-white" : "text-white/80 hover:bg-white/[0.08] hover:text-white"}`;
 
   return (
     <div className="portal-theme flex min-h-screen flex-col bg-portal-bg font-body text-portal-green">
-      <header className="sticky top-0 z-40 bg-portal-green text-white">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 md:px-6">
-          <Link to="/portal" className="flex shrink-0 items-center gap-2.5" aria-label="MySSM Startseite">
-            <img src={logoWhite} alt="SSM Partner" className="h-7 w-auto" />
-            <span className="hidden text-sm font-semibold text-portal-olive sm:inline">MySSM</span>
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-portal-green text-white">
+        <div className={`${portalContainer} flex h-[68px] items-center gap-3 md:gap-4`}>
+          <Link to={user ? "/portal" : "/"} className="mr-1 flex shrink-0 items-center md:mr-3" aria-label={user ? "MySSM Startseite" : "SSM Partner Website"}>
+            <img src={logoWhite} alt="SSM Partner" className="h-[30px] w-auto" />
           </Link>
-          <nav aria-label="Portal" className="hidden items-center gap-1 lg:flex">
+          {!user ? (
+            <Link to="/login" className="ml-auto inline-flex h-11 items-center rounded-[10px] bg-white/[0.12] px-4 text-sm font-semibold hover:bg-white/20">Anmelden</Link>
+          ) : (
+            <>
+              <nav aria-label="Portal" className="hidden items-center gap-1 lg:flex">
+                {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={navClass}>{n.label}</NavLink>)}
+              </nav>
+              <div className="flex min-w-0 flex-1 justify-end"><PortalSearch /></div>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.12] hover:bg-white/20" aria-label={`Ungelesene News: ${unread.length}`}>
+                    <Bell className="h-5 w-5" />
+                    {unread.length > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-portal-olive px-1 text-[11px] font-semibold leading-none text-portal-green">{unread.length}</span>}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-80 rounded-2xl p-0">
+                  <p className="border-b px-4 py-3 text-sm font-semibold text-portal-green">Ungelesene News</p>
+                  {unread.length === 0 ? <p className="px-4 py-4 text-sm text-portal-sage">Du bist auf dem neusten Stand.</p> : (
+                    <ul>{unread.slice(0, 5).map((n) => (
+                      <li key={n.id}><Link to={`/portal/news/${n.slug}`} className="flex items-start gap-2 px-4 py-2.5 text-sm text-portal-green hover:bg-portal-bg">
+                        <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.is_important ? "bg-portal-neg" : "bg-portal-pos"}`} /><span className="line-clamp-2">{n.title}</span>
+                      </Link></li>
+                    ))}</ul>
+                  )}
+                  <Link to="/portal/news" className="block border-t px-4 py-3 text-sm font-medium text-portal-green hover:underline">Alle News</Link>
+                </PopoverContent>
+              </Popover>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex shrink-0 items-center gap-2.5 rounded-[10px] py-1 pl-1 pr-1 hover:bg-white/[0.08] xl:pr-2" aria-label="Benutzermenü">
+                    {profile?.avatar_url
+                      ? <img src={profile.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" />
+                      : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-portal-olive text-sm font-semibold text-portal-green">{initials(profile?.display_name, user.email)}</span>}
+                    <span className="hidden text-left leading-tight xl:block">
+                      <span className="block max-w-[130px] truncate text-sm font-semibold">{name}</span>
+                      <span className="block max-w-[130px] truncate text-xs text-white/70">{roleLabel(role) || "—"}</span>
+                    </span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="font-normal"><span className="block truncate font-medium">{name}</span><span className="block truncate text-xs text-muted-foreground">{user.email}</span></DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => signOut()}><LogOut className="mr-2 h-4 w-4" />Abmelden</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
+        </div>
+        {user && (
+          <nav aria-label="Portal (mobil)" className="flex gap-1 overflow-x-auto border-t border-white/10 px-3 py-2 lg:hidden">
             {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={navClass}>{n.label}</NavLink>)}
           </nav>
-          <div className="flex flex-1 justify-end"><PortalSearch /></div>
-          <Popover>
-            <PopoverTrigger asChild>
-              <button className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10" aria-label={`Ungelesene News: ${unread.length}`}>
-                <Bell className="h-5 w-5" />
-                {unread.length > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-portal-olive px-1 text-[11px] font-semibold text-portal-green">{unread.length}</span>}
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 rounded-2xl p-0">
-              <p className="border-b px-4 py-3 text-sm font-semibold text-portal-green">Ungelesene News</p>
-              {unread.length === 0 ? <p className="px-4 py-4 text-sm text-portal-sage">Du bist auf dem neusten Stand.</p> : (
-                <ul>{unread.slice(0, 5).map((n) => (
-                  <li key={n.id}><Link to={`/portal/news/${n.slug}`} className="flex items-start gap-2 px-4 py-2.5 text-sm text-portal-green hover:bg-portal-bg">
-                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.is_important ? "bg-portal-neg" : "bg-portal-pos"}`} /><span className="line-clamp-2">{n.title}</span>
-                  </Link></li>
-                ))}</ul>
-              )}
-              <Link to="/portal/news" className="block border-t px-4 py-3 text-sm font-medium text-portal-green hover:underline">Alle News</Link>
-            </PopoverContent>
-          </Popover>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="flex shrink-0 items-center gap-2.5 rounded-full py-1 pl-1 pr-2 hover:bg-white/10" aria-label="Benutzermenü">
-                {profile?.avatar_url
-                  ? <img src={profile.avatar_url} alt="" className="h-9 w-9 rounded-full object-cover" />
-                  : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-portal-olive text-sm font-semibold text-portal-green">{initials(profile?.display_name, user.email)}</span>}
-                <span className="hidden text-left leading-tight md:block">
-                  <span className="block max-w-[160px] truncate text-sm font-medium">{name}</span>
-                  <span className="block text-xs text-portal-olive">{roleLabel(role) || "—"}</span>
-                </span>
-                <ChevronDown className="hidden h-4 w-4 text-white/70 md:block" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="font-normal"><span className="block truncate font-medium">{name}</span><span className="block truncate text-xs text-muted-foreground">{user.email}</span></DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => signOut()}><LogOut className="mr-2 h-4 w-4" />Abmelden</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <nav aria-label="Portal (mobil)" className="flex gap-1 overflow-x-auto border-t border-white/10 px-3 py-2 lg:hidden">
-          {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={navClass}>{n.label}</NavLink>)}
-        </nav>
+        )}
       </header>
       <main className="flex-1">{children}</main>
       <footer className="border-t bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-5 md:px-6">
+        <div className={`${portalContainer} flex items-center justify-between gap-4 py-5`}>
           <p className="text-sm text-portal-sage">SSM Partner AG · Ein Unternehmen der Visana Gruppe</p>
           <img src={logoGreen} alt="SSM Partner" className="h-6 w-auto" />
         </div>

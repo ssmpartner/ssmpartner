@@ -2,8 +2,12 @@ import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
-import { Navigate, Link } from "react-router-dom";
-import { Search, ArrowLeft, Filter, Calendar, MapPin, ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import PortalShell, { portalContainer } from "@/components/portal/PortalShell";
+import PortalPageHeader from "@/components/portal/PortalPageHeader";
+import { portalCard, portalChip, portalInput, portalSectionTitle } from "@/components/portal/portalStyles";
+
+import { Search, Filter, Calendar, MapPin, ArrowRight } from "lucide-react";
 import { NewsCard, NewsCardData } from "@/components/news/NewsCard";
 import { UrgentNewsBanner } from "@/components/news/UrgentNewsBanner";
 import { ImportantNewsModal } from "@/components/news/ImportantNewsModal";
@@ -111,32 +115,20 @@ const PortalNews = () => {
   const highlight = filtered.find((n) => n.is_highlight) || filtered[0];
   const rest = filtered.filter((n) => n.id !== highlight?.id);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center">Laden...</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (loading || !user) return <PortalShell>{null}</PortalShell>;
 
   return (
-    <div className="min-h-screen bg-background">
+    <PortalShell>
       <ImportantNewsModal />
       <UrgentNewsBanner />
+      <PortalPageHeader overline="News" title="Aktuelle" accent="News" subtitle="Hier liest du, was bei SSM Partner gerade läuft." />
 
-      <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
-          <Link to="/portal" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft size={16} /> Zurück zum Portal
-          </Link>
-          <h1 className="text-lg font-semibold text-foreground">News & Kommunikation</h1>
-          <div className="w-32" />
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-6 py-10">
+      <div className={`${portalContainer} py-8 md:py-10`}>
         {upcomingEvents && upcomingEvents.length > 0 && (
           <section className="mb-10">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground inline-flex items-center gap-2">
-                <Calendar size={14} /> Bevorstehende Events
-              </h2>
-              <Link to="/portal/events" className="text-xs font-medium text-primary inline-flex items-center gap-1 hover:gap-2 transition-all">
+              <h2 className={portalSectionTitle}>Kommende <span className="text-portal-sage">Events</span></h2>
+              <Link to="/portal/events" className="text-sm font-medium text-primary inline-flex items-center gap-1 hover:underline">
                 Alle Events <ArrowRight size={12} />
               </Link>
             </div>
@@ -144,7 +136,7 @@ const PortalNews = () => {
               {upcomingEvents.map((e: any) => {
                 const start = new Date(e.start_at);
                 return (
-                  <Link key={e.id} to="/portal/events" className="group flex items-center gap-3 p-3 rounded-2xl border bg-card hover:shadow-md hover:border-primary/30 transition-all">
+                  <Link key={e.id} to="/portal/events" className={`group flex items-center gap-3 p-3 ${portalCard}`}>
                     <div className="w-12 h-12 rounded-xl bg-primary/10 shrink-0 flex flex-col items-center justify-center text-primary">
                       <span className="text-[10px] font-semibold uppercase leading-none">{start.toLocaleDateString("de-CH", { month: "short" })}</span>
                       <span className="text-lg font-bold leading-none mt-0.5">{start.getDate()}</span>
@@ -166,21 +158,20 @@ const PortalNews = () => {
         {/* Filter bar */}
         <div className="mb-8 space-y-4">
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="News durchsuchen…"
-              className="w-full pl-11 pr-4 py-3 rounded-2xl border bg-card focus:outline-none focus:ring-2 focus:ring-primary/30"
+              placeholder="News durchsuchen"
+              aria-label="News durchsuchen"
+              className={`${portalInput} pl-11`}
             />
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setActiveCategory(null)}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                !activeCategory ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
-              }`}
+              className={portalChip(!activeCategory)}
             >
               Alle Kategorien
             </button>
@@ -188,17 +179,14 @@ const PortalNews = () => {
               <button
                 key={cat.id}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                  activeCategory === cat.id ? "text-white" : "bg-muted text-muted-foreground hover:bg-muted/70"
-                }`}
-                style={activeCategory === cat.id ? { backgroundColor: cat.color } : {}}
+                className={portalChip(activeCategory === cat.id)}
               >
                 {cat.name}
               </button>
             ))}
             <div className="ml-auto inline-flex items-center gap-2">
               <Calendar size={14} className="text-muted-foreground" />
-              <select value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} className="px-3 py-1.5 rounded-full text-sm border bg-card">
+              <select value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} aria-label="Monat" className="h-10 rounded-[10px] border bg-card px-3 text-sm text-portal-green">
                 <option value="">Alle Monate</option>
                 {months.map((m) => {
                   const [y, mm] = m.split("-");
@@ -232,7 +220,7 @@ const PortalNews = () => {
         </div>
 
         {filtered.length === 0 ? (
-          <div className="text-center py-20 text-muted-foreground">Keine News gefunden.</div>
+          <div className={`${portalCard} py-16 text-center text-muted-foreground`}>Keine News gefunden.</div>
         ) : (
           <>
             {highlight && (
@@ -249,8 +237,8 @@ const PortalNews = () => {
             )}
           </>
         )}
-      </main>
-    </div>
+      </div>
+    </PortalShell>
   );
 };
 

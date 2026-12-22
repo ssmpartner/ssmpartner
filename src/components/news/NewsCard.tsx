@@ -29,7 +29,7 @@ export const NewsCard = ({ news, variant = "default" }: { news: NewsCardData; va
     return (
       <Link
         to={`/portal/news/${news.slug}`}
-        className="group relative block overflow-hidden rounded-3xl border bg-card shadow-sm hover:shadow-xl transition-all duration-300"
+        className="group relative block overflow-hidden rounded-[18px] border bg-card transition-colors hover:border-primary/40"
       >
         <div className="grid md:grid-cols-2 gap-0">
           <div className="aspect-[16/10] md:aspect-auto md:min-h-[320px] bg-muted overflow-hidden relative">
@@ -101,7 +101,7 @@ export const NewsCard = ({ news, variant = "default" }: { news: NewsCardData; va
   }
 
   return (
-    <Link to={`/portal/news/${news.slug}`} className="group block overflow-hidden rounded-2xl border bg-card shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+    <Link to={`/portal/news/${news.slug}`} className="group block overflow-hidden rounded-[18px] border bg-card transition-colors hover:border-primary/40">
       <div className="aspect-[16/10] bg-muted overflow-hidden relative">
         {news.cover_video_url ? (
           <video src={news.cover_video_url} muted loop playsInline autoPlay className="w-full h-full object-cover" />

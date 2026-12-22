@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { useParams, Navigate, Link } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
+import PortalShell, { portalContainer } from "@/components/portal/PortalShell";
+import PortalPageHeader from "@/components/portal/PortalPageHeader";
+import { portalCard, portalSectionTitle } from "@/components/portal/portalStyles";
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
@@ -103,37 +107,32 @@ const PortalNewsDetail = () => {
     },
   });
 
-  if (loading || isLoading) return <div className="min-h-screen flex items-center justify-center">Laden...</div>;
-  if (!user) return <Navigate to="/login" replace />;
-  if (!post) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">News nicht gefunden</div>;
+  if (loading || !user) return <PortalShell>{null}</PortalShell>;
+  if (isLoading) return <PortalShell><div className={`${portalContainer} py-10`}><div className="h-96 animate-pulse rounded-[18px] bg-muted" /></div></PortalShell>;
+  if (!post) return (
+    <PortalShell>
+      <PortalPageHeader overline="News" title="Aktuelle" accent="News" subtitle="Diesen Beitrag gibt es nicht mehr." />
+      <div className={`${portalContainer} py-10`}>
+        <div className={`${portalCard} p-10 text-center text-muted-foreground`}>
+          <p>Wir haben diesen Beitrag nicht gefunden.</p>
+          <Link to="/portal/news" className="mt-3 inline-block text-sm font-semibold text-primary underline">Zu allen News</Link>
+        </div>
+      </div>
+    </PortalShell>
+  );
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-20">
-        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/portal/news" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft size={16} /> Alle News
-          </Link>
-          <Link to="/portal" className="text-sm text-muted-foreground hover:text-foreground">Portal</Link>
-        </div>
-      </header>
-
-      <article className="max-w-4xl mx-auto px-6 py-10">
-        <div className="flex items-center gap-2 mb-4 text-sm text-muted-foreground">
-          {post.news_categories && (
-            <span className="font-semibold uppercase tracking-wide" style={{ color: post.news_categories.color }}>{post.news_categories.name}</span>
-          )}
-          <span>•</span>
-          <span>{formatDate(post.published_at || post.created_at)}</span>
-          {post.is_important && (
-            <span className="ml-2 inline-flex items-center gap-1 bg-destructive/10 text-destructive text-xs font-semibold px-2 py-0.5 rounded-full">
-              <AlertTriangle size={11} /> Pflichtlektüre
-            </span>
-          )}
-        </div>
-        <h1 className="text-3xl md:text-4xl font-semibold text-foreground mb-6 leading-tight">{post.title}</h1>
+    <PortalShell>
+      <PortalPageHeader
+        overline={post.news_categories?.name || "News"}
+        title={post.title}
+        subtitle={<>{formatDate(post.published_at || post.created_at)}{post.is_important && <span className="ml-3 inline-flex items-center gap-1 rounded-full bg-portal-neg-bg px-2.5 py-0.5 align-middle text-xs font-semibold text-portal-neg"><AlertTriangle size={11} /> Pflichtlektüre</span>}</>}
+      />
+      <div className={`${portalContainer} py-8 md:py-10`}>
+      <Link to="/portal/news" className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"><ArrowLeft size={16} /> Alle News</Link>
+      <article className={`${portalCard} mx-auto max-w-4xl p-5 md:p-10`}>
         {post.cover_video_url ? (
-          <div className="aspect-video bg-black rounded-2xl overflow-hidden mb-8">
+          <div className="aspect-video bg-foreground rounded-2xl overflow-hidden mb-8">
             <video src={post.cover_video_url} controls className="w-full h-full object-cover" />
           </div>
         ) : post.cover_image_url ? (
@@ -201,7 +200,7 @@ const PortalNewsDetail = () => {
 
         {/* Comments */}
         <section>
-          <h2 className="text-xl font-semibold text-foreground mb-6">Kommentare</h2>
+          <h2 className={`${portalSectionTitle} mb-6`}>Deine <span className="text-portal-sage">Meinung</span></h2>
 
           {post.comments_enabled ? (
             <div className="mb-8 flex gap-3">
@@ -216,7 +215,8 @@ const PortalNewsDetail = () => {
                 <textarea
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="Kommentar schreiben…"
+                  placeholder="Schreib einen Kommentar"
+                  aria-label="Kommentar"
                   rows={3}
                   className="w-full rounded-2xl border bg-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
@@ -271,7 +271,8 @@ const PortalNewsDetail = () => {
           </div>
         </section>
       </article>
-    </div>
+      </div>
+    </PortalShell>
   );
 };
 

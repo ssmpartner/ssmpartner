@@ -11,7 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import { UrgentNewsBanner } from "@/components/news/UrgentNewsBanner";
 import { ImportantNewsModal } from "@/components/news/ImportantNewsModal";
 import { NewsCard } from "@/components/news/NewsCard";
-import PortalShell from "@/components/portal/PortalShell";
+import PortalShell, { portalContainer } from "@/components/portal/PortalShell";
 import { DocumentPreviewDialog, FileBadge } from "@/components/portal/DocumentBrowser";
 import { SortableList } from "@/components/admin/ui/SortableList";
 import { Button } from "@/components/ui/button";
@@ -38,8 +38,9 @@ const externalApps: PortalApp[] = [
   { key: "ext:abacus", name: "Abacus", description: "Mein Personaldossier", url: "https://ssm.arcon.ch:20516/oauth/oauth2/v1/auth?response_type=code&client_id=myabacus&redirect_uri=%2Fportal%2Fmyabacus%2Foauthcb&scope=abacus+abacus.entity+openid+lic.app.any.opt.abaconnect&state=NDMC6HUT7X78B2UY&response_mode=form_post", icon: <UserCircle className="h-5 w-5" /> },
 ];
 
-const card = "rounded-2xl border bg-white p-5 shadow-sm";
-const cardTitle = "text-base font-semibold text-portal-green";
+const card = "rounded-[18px] bg-white p-5 md:p-6";
+const cardTitle = "text-lg font-semibold text-portal-green";
+const sage = "text-portal-sage";
 const moreLink = "inline-flex items-center gap-1 text-sm font-medium text-portal-green hover:underline";
 const badgePos = "rounded-full bg-portal-pos-bg px-2.5 py-0.5 text-xs font-medium text-portal-pos";
 const badgeNeg = "rounded-full bg-portal-neg-bg px-2.5 py-0.5 text-xs font-medium text-portal-neg";
@@ -268,10 +269,10 @@ const PortalHome = () => {
     <>
       <section className="relative overflow-hidden bg-portal-green text-white">
         <img src={pattern} alt="" aria-hidden className="pointer-events-none absolute -right-20 -top-28 w-[560px] max-w-none opacity-[0.16]" />
-        <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 px-4 pb-12 pt-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center lg:pb-14 lg:pt-10">
+        <div className={`${portalContainer} relative grid grid-cols-[minmax(0,1fr)] gap-8 pb-12 pt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center lg:pb-14 lg:pt-10`}>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-portal-olive">{longDate(now)}</p>
-            <h1 className="mt-3 text-3xl font-semibold leading-tight md:text-5xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">{longDate(now)}</p>
+            <h1 className="mt-3 break-words text-3xl font-semibold leading-tight md:text-5xl">
               {greeting(now)}, <span className="text-portal-olive">{firstName(profile?.display_name, user!.email)}</span>
             </h1>
             <p className="mt-4 max-w-xl text-base text-white/80">Schön, dass du da bist. Hier siehst du auf einen Blick, was heute für dich ansteht.</p>
@@ -281,8 +282,8 @@ const PortalHome = () => {
               </ul>
             )}
           </div>
-          <div className="rounded-2xl bg-white p-5 text-portal-green shadow-lg" aria-label="Dein Tag">
-            <h2 className={cardTitle}>Dein Tag</h2>
+          <div className="rounded-[18px] bg-white p-5 text-portal-green shadow-lg" aria-label="Dein Tag">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-portal-sage">Dein Tag</h2>
             <ul className="mt-3 divide-y">
               <li className="flex items-center gap-3 py-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-portal-bg"><CalendarCheck className="h-4 w-4" /></span>
@@ -302,10 +303,10 @@ const PortalHome = () => {
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className={`${portalContainer} grid grid-cols-[minmax(0,1fr)] gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_360px]`}>
         <div className="space-y-6">
           <section className={card} aria-labelledby="tasks-h">
-            <h2 id="tasks-h" className={cardTitle}>Deine Aufgaben</h2>
+            <h2 id="tasks-h" className={cardTitle}>Deine <span className={sage}>Aufgaben</span></h2>
             {tasks.length === 0 ? (
               <p className="mt-3 flex items-center gap-2 text-sm text-portal-sage"><Check className="h-4 w-4 text-portal-pos" />Alles erledigt. Im Moment steht nichts für dich an.</p>
             ) : (
@@ -323,7 +324,7 @@ const PortalHome = () => {
 
           <section aria-labelledby="news-h">
             <div className="mb-3 flex items-center justify-between">
-              <h2 id="news-h" className="text-lg font-semibold text-portal-green">Neu für dich</h2>
+              <h2 id="news-h" className="text-xl font-semibold text-portal-green">Neu für <span className={sage}>dich</span></h2>
               <Link to="/portal/news" className={moreLink}>Alle News<ArrowRight className="h-3.5 w-3.5" /></Link>
             </div>
             {posts.length > 0 ? (
@@ -336,7 +337,7 @@ const PortalHome = () => {
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed bg-white p-10 text-center"><Newspaper className="mx-auto mb-3 h-8 w-8 text-portal-sage" /><p className="text-sm text-portal-sage">Noch keine News veröffentlicht.</p></div>
+              <div className="rounded-[18px] bg-white p-10 text-center"><Newspaper className="mx-auto mb-3 h-8 w-8 text-portal-sage" /><p className="text-sm text-portal-sage">Noch keine News veröffentlicht.</p></div>
             )}
           </section>
         </div>
@@ -344,7 +345,7 @@ const PortalHome = () => {
         <aside className="space-y-6">
           <section className={card} aria-labelledby="apps-h">
             <div className="flex items-center justify-between">
-              <h2 id="apps-h" className={cardTitle}>Meine Apps</h2>
+              <h2 id="apps-h" className={cardTitle}>Meine <span className={sage}>Apps</span></h2>
               <button className={`${moreLink} disabled:opacity-50`} disabled={isLoading || favoritesLoading} onClick={() => setCustomizing(true)}><Settings2 className="h-3.5 w-3.5" />Anpassen</button>
             </div>
             {isLoading ? <div className="mt-3 h-40 animate-pulse rounded-xl bg-portal-bg" /> : (
@@ -373,7 +374,7 @@ const PortalHome = () => {
 
           <section className={card} aria-labelledby="pins-h">
             <div className="flex items-center justify-between">
-              <h2 id="pins-h" className={cardTitle}>Angeheftete Dokumente</h2>
+              <h2 id="pins-h" className={cardTitle}>Meine <span className={sage}>Dokumente</span></h2>
               <Link to="/portal/dokumente" className={moreLink}>Alle Dokumente<ArrowRight className="h-3.5 w-3.5" /></Link>
             </div>
             {pinned.length === 0 ? (
@@ -391,7 +392,7 @@ const PortalHome = () => {
 
           <section className={card} aria-labelledby="events-h">
             <div className="flex items-center justify-between">
-              <h2 id="events-h" className={cardTitle}>Deine Events</h2>
+              <h2 id="events-h" className={cardTitle}>Deine <span className={sage}>Events</span></h2>
               <Link to="/portal/events" className={moreLink}>Alle Events<ArrowRight className="h-3.5 w-3.5" /></Link>
             </div>
             {upcomingEvents.length === 0 ? <p className="mt-3 text-sm text-portal-sage">Keine bevorstehenden Events.</p> : (

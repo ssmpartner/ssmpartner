@@ -26,7 +26,7 @@ export const UrgentNewsBanner = () => {
       to={`/portal/news/${urgent.slug}`}
       className="block bg-gradient-to-r from-destructive to-destructive/80 text-destructive-foreground"
     >
-      <div className="max-w-7xl mx-auto px-6 py-3 flex items-center gap-3">
+      <div className="mx-auto flex w-full max-w-[1240px] items-center gap-3 px-4 py-3 md:px-10">
         <Megaphone className="h-5 w-5 shrink-0 animate-pulse" />
         <div className="flex-1 min-w-0">
           <span className="font-semibold">{urgent.title}</span>

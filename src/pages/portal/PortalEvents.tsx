@@ -2,8 +2,12 @@ import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
-import { Navigate, Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Calendar, MapPin, Users, Search, Check, Loader2, ExternalLink } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import PortalShell, { portalContainer } from "@/components/portal/PortalShell";
+import PortalPageHeader from "@/components/portal/PortalPageHeader";
+import { portalCard, portalChip, portalInput } from "@/components/portal/portalStyles";
+
+import { Calendar, MapPin, Users, Search, Check, Loader2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -95,37 +99,28 @@ const PortalEvents = () => {
     });
   }, [events, filter, monthFilter, search]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center">Laden...</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (loading || !user) return <PortalShell>{null}</PortalShell>;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
-          <Link to="/portal" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft size={16} /> Zurück zum Portal
-          </Link>
-          <h1 className="text-lg font-semibold text-foreground">Events & Termine</h1>
-          <div className="w-32" />
-        </div>
-      </header>
+    <PortalShell>
+      <PortalPageHeader overline="Events" title="Kommende" accent="Events" subtitle="Melde dich an und sieh, was als Nächstes ansteht." />
 
-      <main className="max-w-7xl mx-auto px-6 py-10">
+      <div className={`${portalContainer} py-8 md:py-10`}>
         {/* Filter */}
         <div className="mb-8 space-y-4">
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Events durchsuchen…" className="w-full pl-11 pr-4 py-3 rounded-2xl border bg-card focus:outline-none focus:ring-2 focus:ring-primary/30" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Events durchsuchen" aria-label="Events durchsuchen" className={`${portalInput} pl-11`} />
           </div>
           <div className="flex flex-wrap gap-2 items-center">
             {(["upcoming", "past", "all"] as const).map((f) => (
-              <button key={f} onClick={() => setFilter(f)} className={`px-4 py-1.5 rounded-full text-sm font-medium ${filter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"}`}>
+              <button key={f} onClick={() => setFilter(f)} className={portalChip(filter === f)}>
                 {f === "upcoming" ? "Bevorstehend" : f === "past" ? "Vergangen" : "Alle"}
               </button>
             ))}
             <div className="ml-auto inline-flex items-center gap-2">
               <Calendar size={14} className="text-muted-foreground" />
-              <select value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} className="px-3 py-1.5 rounded-full text-sm border bg-card">
+              <select value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} aria-label="Monat" className="h-10 rounded-[10px] border bg-card px-3 text-sm text-portal-green">
                 <option value="">Alle Monate</option>
                 {months.map((m) => {
                   const [y, mm] = m.split("-");
@@ -138,7 +133,7 @@ const PortalEvents = () => {
         </div>
 
         {filtered.length === 0 ? (
-          <div className="text-center py-20 text-muted-foreground">Keine Events gefunden.</div>
+          <div className={`${portalCard} py-16 text-center text-muted-foreground`}>Keine Events gefunden.</div>
         ) : (
           <div className="space-y-4">
             {filtered.map((e: any) => {
@@ -152,7 +147,7 @@ const PortalEvents = () => {
               const deadlinePassed = deadline && deadline < new Date();
 
               return (
-                <div key={e.id} className="rounded-2xl border bg-card overflow-hidden hover:shadow-md transition-shadow">
+                <div key={e.id} className={`${portalCard} overflow-hidden`}>
                   <div className="flex flex-col md:flex-row">
                     {e.cover_image_url && (
                       <div className="md:w-64 aspect-[16/9] md:aspect-auto bg-muted shrink-0">
@@ -161,7 +156,7 @@ const PortalEvents = () => {
                     )}
                     <div className="flex-1 p-6 flex flex-col md:flex-row gap-6">
                       <div className="flex md:flex-col items-center md:items-start gap-3 md:gap-1 shrink-0 md:w-20">
-                        <div className="text-center bg-primary/10 text-primary rounded-xl px-3 py-2 md:py-3 md:w-full">
+                        <div className="text-center bg-portal-green text-white rounded-xl px-3 py-2 md:py-3 md:w-full">
                           <div className="text-xs font-semibold uppercase">{start.toLocaleDateString("de-CH", { month: "short" })}</div>
                           <div className="text-2xl font-bold leading-none">{start.getDate()}</div>
                           <div className="text-xs mt-0.5 opacity-70">{start.getFullYear()}</div>
@@ -196,11 +191,11 @@ const PortalEvents = () => {
                       <div className="shrink-0 flex md:flex-col gap-2 md:items-end">
                         {e.registration_enabled && !past && (
                           myRegId ? (
-                            <button onClick={() => unregister.mutate(myRegId)} disabled={unregister.isPending} className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border border-primary/30 text-primary bg-primary/5 hover:bg-primary/10 font-medium text-xs">
+                            <button onClick={() => unregister.mutate(myRegId)} disabled={unregister.isPending} className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[10px] bg-portal-pos-bg text-portal-pos hover:opacity-90 font-semibold text-sm">
                               <Check size={13} /> Angemeldet
                             </button>
                           ) : (
-                            <button onClick={() => openConfirm(e)} disabled={isFull || deadlinePassed} className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-medium text-xs disabled:opacity-50 disabled:cursor-not-allowed">
+                            <button onClick={() => openConfirm(e)} disabled={isFull || deadlinePassed} className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed">
                               {isFull ? "Ausgebucht" : deadlinePassed ? "Anmeldeschluss" : "Teilnehmen"}
                             </button>
                           )
@@ -213,7 +208,7 @@ const PortalEvents = () => {
             })}
           </div>
         )}
-      </main>
+      </div>
 
       <Dialog open={!!confirmEvent} onOpenChange={(o) => !o && setConfirmEvent(null)}>
         <DialogContent className="max-w-lg">
@@ -223,7 +218,7 @@ const PortalEvents = () => {
           {confirmEvent && (
             <div className="space-y-4">
               <p className="text-sm text-foreground/80 whitespace-pre-line">
-                {confirmEvent.confirmation_text || "Mit Ihrer Anmeldung bestätigen Sie Ihre Teilnahme am Event. Bitte erscheinen Sie pünktlich."}
+                {confirmEvent.confirmation_text || "Mit deiner Anmeldung bestätigst du deine Teilnahme am Event. Bitte erscheine pünktlich."}
               </p>
               <div className="rounded-xl border bg-muted/40 p-4 space-y-2 text-sm">
                 <div className="font-semibold text-foreground">{confirmEvent.title}</div>
@@ -239,13 +234,13 @@ const PortalEvents = () => {
                 )}
                 {confirmEvent.capacity && (
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <Users size={14} /> Max. {confirmEvent.capacity} Teilnehmer
+                    <Users size={14} /> Max. {confirmEvent.capacity} Teilnehmende
                   </div>
                 )}
               </div>
               {Array.isArray(confirmEvent.confirmation_questions) && confirmEvent.confirmation_questions.length > 0 && (
                 <div className="space-y-3 pt-2 border-t">
-                  <p className="text-sm font-semibold text-foreground">Bitte beantworten Sie folgende Fragen:</p>
+                  <p className="text-sm font-semibold text-foreground">Bitte beantworte folgende Fragen:</p>
                   {confirmEvent.confirmation_questions.map((q: any, qi: number) => {
                     const val = answers[q.id];
                     return (
@@ -319,7 +314,7 @@ const PortalEvents = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PortalShell>
   );
 };
 
